@@ -102,6 +102,57 @@ namespace Gta6Unlocked.Tests
                 SameBytes(ours, new System.Text.UTF8Encoding(false).GetBytes(theirs));
             });
 
+            // Is the stream really up? Log text modelled on real chiaki and SmoovPlay logs.
+            const string goodChiaki = "[I] Ctrl received Login message: success\n[I] StreamConnection successfully received bang\n";
+            const string goodSmoov = "[chiaki] stream: H.265 1920x1080, up to 60 fps\n[run] source: PS5 Remote Play\n[run] playing\n";
+            const string remoteChiaki = "[I] websocket_thread_func: connecting to wss://example.pushcl.np.communication.playstation.net\n" +
+                                        "[I] >> Created session\n[I] holepunch_session_create_offer: Added local UPNP port mapping\n";
+            Check("stream up: bang plus SmoovPlay playing", () => Expect(StreamChecks.Decide(goodChiaki, goodSmoov) == StreamState.Up, "not up"));
+            Check("stream not up: SmoovPlay says playing but chiaki has no bang", () =>
+                Expect(StreamChecks.Decide("[I] >> Created session\n", goodSmoov) == StreamState.Waiting, "taken as up"));
+            Check("internet route (holepunch) is spotted before any timeout", () =>
+                Expect(StreamChecks.Decide(remoteChiaki, goodSmoov + "[watchdog] no picture from the PS5 for 8 s\n") == StreamState.RemoteRoute, "not spotted"));
+            Check("watchdog after the bang means no picture", () =>
+                Expect(StreamChecks.Decide(goodChiaki, goodSmoov + "[watchdog] no picture from the PS5 for 8 s (chiaki-ng isn't streaming)\n") == StreamState.NoPicture, "taken as up"));
+            Check("watchdog followed by pictures again counts as up", () =>
+                Expect(StreamChecks.Decide(goodChiaki, goodSmoov + "[watchdog] no picture from the PS5 for 8 s\n[pipeline] steady HUD OFF\n[watchdog] pictures again\n") == StreamState.Up, "not up"));
+            Check("failed session is a failure", () =>
+                Expect(StreamChecks.Decide("[E] !! Failed to start session\n", goodSmoov) == StreamState.Failed, "not failed"));
+
+            // PS5 discovery replies.
+            Check("discovery reply from an awake PS5", () =>
+            {
+                var r = StreamChecks.ParseDiscovery("HTTP/1.1 200 Ok\nhost-id:AABBCC0D0EF1\nhost-type:PS5\nhost-name:PS5-400\nhost-request-port:997\n");
+                Expect(r != null && r.Awake && !r.Standby, "not awake");
+                Expect(r.HostName == "PS5-400" && r.HostId == "AABBCC0D0EF1", "fields wrong");
+            });
+            Check("discovery reply from a PS5 in rest mode", () =>
+            {
+                var r = StreamChecks.ParseDiscovery("HTTP/1.1 620 Server Standby\r\nhost-id:AABBCC0D0EF1\r\nhost-name:PS5-400\r\n");
+                Expect(r != null && r.Standby && !r.Awake && r.HostName == "PS5-400", "not standby");
+            });
+            Check("other replies are ignored", () =>
+                Expect(StreamChecks.ParseDiscovery("HTTP/1.1 404 Not Found\n") == null && StreamChecks.ParseDiscovery("hello") == null, "accepted"));
+            Check("the registered PS5 is recognised by name or by chiaki's stored MAC", () =>
+            {
+                var r = StreamChecks.ParseDiscovery("HTTP/1.1 200 Ok\nhost-id:AABBCC0D0EF1\nhost-name:Living Room\n");
+                string qtMac = "@ByteArray(" + new string(new[] { (char)0xAA, (char)0xBB, (char)0xCC, (char)0x0D, (char)0x0E, (char)0xF1 }) + ")";
+                Expect(StreamChecks.MatchesByName(r, "living room"), "name not matched");
+                Expect(!StreamChecks.MatchesByName(r, "PS5-400"), "wrong name matched");
+                Expect(StreamChecks.MatchesById(r, qtMac), "Qt byte array MAC not matched");
+                Expect(StreamChecks.MatchesById(r, "aa:bb:cc:0d:0e:f1"), "text MAC not matched");
+                Expect(!StreamChecks.MatchesById(r, "@ByteArray(" + new string('\x01', 6) + ")"), "wrong MAC matched");
+            });
+
+            // Ready means frames.
+            string Rate(double real, double shown) => $"2026-11-28T00:52:47.000Z t=1 [INFO ] [frame-rate] revision=9 gpuCompletedFps={real:0.00} completedReal=1 presentSubmitFps={shown:0.00} windowMs=1000\n";
+            Check("frames check: a dead picture is caught", () =>
+                Expect(StreamChecks.FramesArriving(Rate(30, 60) + Rate(4.7, 8.7) + Rate(5, 9) + Rate(4, 8)) == false, "not caught"));
+            Check("frames check: real frames pass", () =>
+                Expect(StreamChecks.FramesArriving(Rate(4.7, 8.7) + Rate(29, 117) + Rate(30, 120)) == true, "not passed"));
+            Check("frames check: too few lines to tell", () =>
+                Expect(StreamChecks.FramesArriving(Rate(30, 60) + Rate(30, 60)) == null, "decided too early"));
+
             // Guided setup: checking downloaded files and unzipping, against files made here in a temp folder.
             string temp = Path.Combine(Path.GetTempPath(), "gta6-unlocked-tests-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);

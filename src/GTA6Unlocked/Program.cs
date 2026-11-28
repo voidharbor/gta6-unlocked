@@ -31,8 +31,9 @@ namespace Gta6Unlocked
             bool overlayDemo = flags.Contains("--overlay-demo");
             bool veyraOnly = flags.Contains("--veyra-only");
             int vo = flags.IndexOf("--verify-only");
+            bool probe = flags.Contains("--probe-ps5");
             bool help = flags.Contains("--help") || flags.Contains("-h") || flags.Contains("/?");
-            bool cli = selfTest || overlayDemo || veyraOnly || help || vo >= 0 || flags.Count > 0;
+            bool cli = selfTest || overlayDemo || veyraOnly || help || vo >= 0 || probe || flags.Count > 0;
 
             AppPaths.MoveOldFolder();
             Application.EnableVisualStyles();
@@ -48,6 +49,7 @@ namespace Gta6Unlocked
                         int at = Array.FindIndex(args, a => a.Equals("--verify-only", StringComparison.OrdinalIgnoreCase));
                         return Cli.VerifyOnly(at + 1 < args.Length ? args[at + 1] : null);
                     }
+                    if (probe) return Cli.ProbePs5();
                     if (selfTest) return Cli.SelfTest();
                     if (overlayDemo) return Cli.OverlayDemo();
                     if (veyraOnly) return Cli.VeyraOnly(args);

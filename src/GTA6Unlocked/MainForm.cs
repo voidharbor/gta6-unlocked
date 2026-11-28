@@ -628,6 +628,7 @@ namespace Gta6Unlocked
             runner = new ChainRunner(runOptions);
             runner.Step += (k, t) => Ui(() => { Status(k, t); AppendLog(t); });
             runner.StateChanged += st => Ui(() => SetState(st));
+            runner.StatusOnly += t => Ui(() => Status(StepKind.Info, t));
             SetState(RunState.Running);
             var thread = new Thread(runner.RunFull) { IsBackground = true, Name = "launch sequence" };
             thread.Start();

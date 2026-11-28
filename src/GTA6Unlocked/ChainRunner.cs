@@ -16,6 +16,7 @@ namespace Gta6Unlocked
     internal sealed class ChainError : Exception
     {
         public ChainError(string message) : base(message) { }
+        public bool StopNow { get; set; }   // close everything right away instead of waiting for the user
     }
 
     internal sealed class ChainOptions
@@ -151,7 +152,7 @@ namespace Gta6Unlocked
                 WaitWhilePlaying();
             }
             catch (OperationCanceledException) { }
-            catch (ChainError e) { Say(StepKind.Error, e.Message); WaitAfterFailure(); }
+            catch (ChainError e) { Say(StepKind.Error, e.Message); if (!e.StopNow) WaitAfterFailure(); }
             catch (Exception e) { Say(StepKind.Error, "Something went wrong: " + e.Message); Detail(e.ToString()); WaitAfterFailure(); }
             finally
             {
@@ -176,6 +177,7 @@ namespace Gta6Unlocked
             if (!File.Exists(SmoovExe)) throw new ChainError("SmoovPlay is not in " + o.SmoovDir + ". Set its folder under Paths.");
             if (o.Dlss5 && !File.Exists(VeyraExe)) throw new ChainError("Veyra is not in " + (o.VeyraDir ?? "the Veyra folder") + ". Set its folder under Paths.");
             Preflight(true);
+            QuickRestartGuard();
 
             // A run that ended without cleaning up (a crash, a power cut) left its backups behind: put them back first.
             if (SmoovSettings.HasPendingBackup)
@@ -206,20 +208,22 @@ namespace Gta6Unlocked
             Say(StepKind.Info, "Setting up SmoovPlay");
             SmoovSettings.Apply(o.Dlss5);
 
-            // 3. SmoovPlay
-            Say(StepKind.Info, o.SecondCard ? "Starting SmoovPlay on the second graphics card" : "Starting SmoovPlay");
-            StartSmoov();
-
-            // 4. Play
-            PressPlay();
-
-            // 5. chiaki and the PS5
-            ConnectChiaki();
-
-            // 6. the picture
-            WaitForPicture();
+            // 3 to 6. SmoovPlay, Play, chiaki and the picture. If chiaki goes for the PSN internet route
+            // instead of the PS5 on this network, close SmoovPlay and chiaki quietly and start again.
+            for (int attempt = 0; ; attempt++)
+            {
+                PreflightPs5();
+                started = DateTime.Now;
+                Say(StepKind.Info, o.SecondCard ? "Starting SmoovPlay on the second graphics card" : "Starting SmoovPlay");
+                StartSmoov();
+                PressPlay();
+                ConnectChiaki();
+                if (WaitForPicture() == StreamState.Up) break;
+                if (attempt >= MaxRetries) throw new ChainError("The PS5 could not be reached on your network. Is it on the same network as this PC?");
+                Say(StepKind.Warn, "chiaki tried the internet route, starting again on the local network");
+                QuietStop();
+            }
             Say(StepKind.Good, "Stream is up");
-            Wait(3000);
 
             // 7. tidy chiaki away
             IntPtr ch = WinTools.MainWindow(chiaki);
@@ -229,6 +233,8 @@ namespace Gta6Unlocked
             if (!o.Dlss5)
             {
                 if (vh != IntPtr.Zero) WinTools.Raise(vh);
+                Wait(2000);
+                if (CurrentStreamState() != StreamState.Up) throw new ChainError(NoPictureMessage) { StopNow = true };
                 Say(StepKind.Good, "Ready. SmoovPlay frame generation, 60 fps");
                 return;
             }
@@ -239,8 +245,87 @@ namespace Gta6Unlocked
 
             // 9 to 11. Veyra
             var res = RunVeyra(vh);
+
+            // Ready only when real frames arrive: Veyra's last three seconds must show at least 15 real frames a second.
+            if (FramesCheck(res) == false) throw new ChainError(NoPictureMessage) { StopNow = true };
             Say(res.Fullscreen ? StepKind.Good : StepKind.Warn,
                 res.Fullscreen ? $"Ready. 1440p, {o.Fps} fps, DLSS 5" : "Ready, but not fullscreen. Double click the picture.");
+        }
+
+        const int MaxRetries = 2;
+        const string NoPictureMessage = "No picture is arriving from the stream";
+        static DateTime lastSleepSent = DateTime.MinValue;   // when a Stop last told the PS5 to sleep
+
+        public event Action<string> StatusOnly;
+
+        // A PS5 that was just told to sleep cannot be woken for a while; wait out the rest of 30 seconds.
+        void QuickRestartGuard()
+        {
+            double left = 30 - (DateTime.Now - lastSleepSent).TotalSeconds;
+            if (left <= 0) return;
+            int n = (int)Math.Ceiling(left);
+            Say(StepKind.Info, $"The PS5 is going to sleep, starting in {n} s");
+            for (; n > 0; n--)
+            {
+                StatusOnly?.Invoke($"The PS5 is going to sleep, starting in {n} s");
+                Wait(1000);
+            }
+        }
+
+        // Looks for the paired PS5 on this network before SmoovPlay starts. Never logs its MAC or host id.
+        void PreflightPs5()
+        {
+            Say(StepKind.Info, "Looking for the PS5 on your network");
+            Ps5ProbeResult r;
+            try { r = Ps5Probe.Find(Detect.Ps5Nickname(), Detect.Ps5ServerMac(), 45000, cts.Token); }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) { Detail("PS5 search failed: " + e.Message); return; }
+            if (r.State == Ps5Found.Awake) Say(StepKind.Info, "PS5 is awake");
+            else if (r.State == Ps5Found.Standby) Say(StepKind.Info, "PS5 is in rest mode, chiaki will wake it");
+            else Say(StepKind.Warn, "The PS5 did not answer on your network. Trying anyway.");
+            if (r.State != Ps5Found.NoAnswer) Detail($"Matched by {(r.ByName ? "name" : "")}{(r.ByName && r.ById ? " and " : "")}{(r.ById ? "id" : "")}");
+        }
+
+        // Closes SmoovPlay and chiaki for a retry. Keeps the backups and the PS5 awake.
+        void QuietStop()
+        {
+            try
+            {
+                if (Procs.Alive(smoov) && Uia.Name(smoov.Id, "PlayButton") == "Stop" && Uia.Invoke(smoov.Id, "PlayButton")) Wait(3000);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) { Detail("Could not press Stop in SmoovPlay: " + e.Message); }
+            try { ChiakiSettings.SetDisconnectAction("nothing"); } catch (Exception) { }
+            for (int round = 1; round <= 2; round++) AskClose(chiaki, "chiaki", 6000);
+            AskClose(smoov, "SmoovPlay", 12000);
+            try { ChiakiSettings.SetDisconnectAction(DisconnectAction); } catch (Exception) { }
+            if (Procs.Alive(smoov) || Procs.Alive(chiaki))
+                throw new ChainError("SmoovPlay or chiaki did not close for the retry. Press Stop and try again.");
+            smoov = null; chiaki = null; video = null; chiakiSession = null;
+            ForgetCurrentLogs();
+            Wait(2000);
+        }
+
+        StreamState CurrentStreamState()
+        {
+            long a = 0, b = 0;
+            string clog = chiakiSession != null ? ReadFrom(chiakiSession, ref a) : "";
+            var slog = NewestSince(SmoovLogDir, "session-*.log");
+            return StreamChecks.Decide(clog, slog != null ? ReadFrom(slog.FullName, ref b) : "");
+        }
+
+        // null when Veyra has not logged three seconds of frame rates yet (waits up to 5 seconds for them).
+        bool? FramesCheck(VeyraResult res)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                long from = res.LogOffset;
+                bool? ok = StreamChecks.FramesArriving(ReadFrom(VeyraLog, ref from));
+                if (ok != null) { if (ok == false) Detail("Veyra's last three seconds show under 15 real frames a second"); return ok; }
+                Wait(1000);
+            }
+            Detail("Veyra has not logged three seconds of frame rates");
+            return null;
         }
 
         void Preflight(bool full)
@@ -364,10 +449,13 @@ namespace Gta6Unlocked
             Detail("chiaki session log: " + chiakiSession);
         }
 
-        void WaitForPicture()
+        // Up means chiaki has the stream ("received bang") and SmoovPlay shows it, for 3 seconds in a row.
+        // Returns Up or RemoteRoute; anything else that ends the wait is a ChainError.
+        StreamState WaitForPicture()
         {
             Say(StepKind.Info, "Waiting for the picture from the PS5");
-            bool asked = false, pinNoted = false;
+            bool asked = false, pinNoted = false, noPictureNoted = false;
+            DateTime? upSince = null;
             var end = DateTime.Now.AddMinutes(4);
             while (DateTime.Now < end)
             {
@@ -388,17 +476,31 @@ namespace Gta6Unlocked
                     Say(StepKind.Warn, "Type your PS5 passcode in the chiaki window. Its Update Console Pin button keeps it for next time.");
                 }
                 if (!pinNoted && clog.Contains("Login message: success")) { pinNoted = true; Detail("chiaki answered the PS5's passcode request by itself"); }
-                if (clog.Contains("Session has quit"))
-                {
-                    var why = clog.Split('\n').Where(l => Regex.IsMatch(l, "quit|shutting|reason", RegexOptions.IgnoreCase))
-                        .Select(l => l.Trim()).Where(l => l.Length > 0).Reverse().Take(2).Reverse();
-                    throw new ChainError("The PS5 ended the session before the picture came up. " + string.Join(" ", why));
-                }
+
                 var slog = NewestSince(SmoovLogDir, "session-*.log");
-                if (slog != null)
+                long f = 0;
+                string smoovLog = slog != null ? ReadFrom(slog.FullName, ref f) : "";
+                var st = StreamChecks.Decide(clog, smoovLog);
+                switch (st)
                 {
-                    long f = 0;
-                    if (ReadFrom(slog.FullName, ref f).Contains("[run] playing")) return;
+                    case StreamState.RemoteRoute:
+                        Detail("chiaki's log shows the PSN internet route (holepunch)");
+                        return st;
+                    case StreamState.Failed:
+                        var why = clog.Split('\n').Where(l => Regex.IsMatch(l, "quit|shutting|reason|Failed", RegexOptions.IgnoreCase))
+                            .Select(l => l.Trim()).Where(l => l.Length > 0).Reverse().Take(2).Reverse();
+                        throw new ChainError("The PS5 ended the session before the picture came up. " + string.Join(" ", why));
+                    case StreamState.Up:
+                        if (upSince == null) upSince = DateTime.Now;
+                        else if ((DateTime.Now - upSince.Value).TotalSeconds >= 3) return st;
+                        break;
+                    case StreamState.NoPicture:
+                        upSince = null;
+                        if (!noPictureNoted) { noPictureNoted = true; Detail("The stream started, but SmoovPlay's watchdog says no picture is arriving yet"); }
+                        break;
+                    default:
+                        upSince = null;
+                        break;
                 }
             }
             throw new ChainError("No picture from the PS5 after 4 minutes.");
@@ -622,6 +724,7 @@ namespace Gta6Unlocked
                 // Without this chiaki asks "sleep or not" and the close never finishes. chiaki reads it while running.
                 try { ChiakiSettings.SetDisconnectAction(DisconnectAction); } catch (Exception e) { Detail("Could not set chiaki's disconnect action: " + e.Message); }
                 Say(StepKind.Info, o.SleepOnStop ? "Ending the PS5 stream, the PS5 goes to sleep" : "Ending the PS5 stream");
+                if (o.SleepOnStop && chiakiSession != null) lastSleepSent = DateTime.Now;
             }
             for (int round = 1; round <= 2; round++)     // the first ask ends the stream, the second closes chiaki
                 AskClose(chiaki, "chiaki", 6000);
@@ -704,6 +807,8 @@ namespace Gta6Unlocked
                 var am = admission == null ? null : Regex.Match(admission, @"multiplier=\d+ requestedMultiplier=\d+ admitted=\w+");
                 Findings.Add("frame generation: " + (admission == null ? "(no live-fg-admission line)" : am.Success ? am.Value : Trim(admission)));
                 Findings.Add("fullscreen: " + (res.Fullscreen ? "yes" : "no"));
+                bool? frames = FramesCheck(res);
+                Findings.Add("frames check: " + (frames == true ? "real frames arriving" : frames == false ? "no picture (under 15 real frames a second)" : "not enough frame-rate lines"));
                 var rates = text.Split('\n').Where(l => l.Contains("[frame-rate]")).Select(l => l.Trim()).ToList();
                 var parsed = rates.Select(ParseRate).Where(r => r != null).ToList();
                 foreach (var r in parsed.Skip(Math.Max(0, parsed.Count - 6)))
@@ -757,13 +862,24 @@ namespace Gta6Unlocked
             return IntPtr.Zero;
         }
 
+        readonly HashSet<string> oldLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // logs of an attempt that was retried
+
+        void ForgetCurrentLogs()
+        {
+            foreach (var dir in new[] { AppPaths.ChiakiLogDir, SmoovLogDir })
+            {
+                try { foreach (var f in Directory.GetFiles(dir, "*.log")) oldLogs.Add(f); } catch (Exception) { }
+            }
+        }
+
         FileInfo NewestSince(string dir, string pattern)
         {
             try
             {
                 var d = new DirectoryInfo(dir);
                 if (!d.Exists) return null;
-                return d.GetFiles(pattern).Where(f => f.LastWriteTime >= started).OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
+                return d.GetFiles(pattern).Where(f => f.LastWriteTime >= started && !oldLogs.Contains(f.FullName))
+                    .OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
             }
             catch (Exception) { return null; }
         }

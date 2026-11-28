@@ -19,6 +19,7 @@
     <Compile Include="..\..\src\GTA6Unlocked\MiniJson.cs" Link="MiniJson.cs" />
     <Compile Include="..\..\src\GTA6Unlocked\VeyraData.cs" Link="VeyraData.cs" />
     <Compile Include="..\..\src\GTA6Unlocked\Installer.cs" Link="Installer.cs" />
+    <Compile Include="..\..\src\GTA6Unlocked\StreamChecks.cs" Link="StreamChecks.cs" />
   </ItemGroup>
 
   <ItemGroup>

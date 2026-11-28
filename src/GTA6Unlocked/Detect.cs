@@ -146,6 +146,18 @@ namespace Gta6Unlocked
             catch (Exception) { return false; }
         }
 
+        // The paired PS5's MAC address as chiaki stores it. Used only to recognise the PS5's discovery reply; never shown.
+        public static string Ps5ServerMac()
+        {
+            if (PretendMissing.Contains("ps5")) return null;
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Chiaki\Chiaki\registered_hosts\1"))
+                    return k?.GetValue("server_mac", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+            }
+            catch (Exception) { return null; }
+        }
+
         public static string Ps5Nickname()
         {
             if (PretendMissing.Contains("ps5")) return null;

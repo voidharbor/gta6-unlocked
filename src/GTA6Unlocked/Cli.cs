@@ -45,6 +45,7 @@ namespace Gta6Unlocked
             Console.WriteLine("                   let it run 15 seconds, print what Veyra logged, close Veyra and exit");
             Console.WriteLine("     with --veyra-only: --dlss-quality max|balanced  --upscaler ultra|high|medium  --fps 30|60|90|120");
             Console.WriteLine("                        (--framegen on|off still works: on = 60, off = 30)");
+            Console.WriteLine("  --probe-ps5      look for the paired PS5 on the local network and print awake, rest mode or no answer");
             Console.WriteLine("  --verify-only <file>  check a file against the official SmoovPlay installer and Veyra zip, print match or mismatch");
             Console.WriteLine("  --pretend-missing smoovplay,ps5,veyra   open the window (or --selftest) as if those were missing");
             Console.WriteLine("In PowerShell, add | Out-Host so the console waits for the output.");
@@ -189,6 +190,23 @@ namespace Gta6Unlocked
             }
             Console.WriteLine("Exit code " + code + ". Full log: " + AppPaths.RunLog);
             return code;
+        }
+
+        // Sends the PS5 discovery message on the local network and reports what the paired PS5 answered.
+        // It does not wake the PS5 or connect to it. Never prints the MAC or host id.
+        public static int ProbePs5()
+        {
+            string name = Detect.Ps5Nickname();
+            Console.WriteLine("Looking for " + (name ?? "the paired PS5") + " on the local network (up to 45 seconds)");
+            var targets = Ps5Probe.BroadcastAddresses();
+            Console.WriteLine("Asking on " + targets.Count + " broadcast address(es): " + string.Join(", ", targets));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var r = Ps5Probe.Find(name, Detect.Ps5ServerMac(), 45000, System.Threading.CancellationToken.None);
+            string state = r.State == Ps5Found.Awake ? "awake" : r.State == Ps5Found.Standby ? "rest mode" : "no answer";
+            Console.WriteLine($"Result: {state} after {clock.Elapsed.TotalSeconds:0.0} s");
+            if (r.State != Ps5Found.NoAnswer) Console.WriteLine($"Matched by name: {(r.ByName ? "yes" : "no")}, by id: {(r.ById ? "yes" : "no")}");
+            if (r.OtherReplies > 0) Console.WriteLine("Other PS5 replies ignored: " + r.OtherReplies);
+            return r.State == Ps5Found.NoAnswer ? 1 : 0;
         }
 
         // Checks a file against the two official downloads without running or unzipping anything.

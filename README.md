@@ -30,9 +30,11 @@ What happens when you press Play:
 1. chiaki gets the stream bitrate you picked, is told to wake and connect to your paired PS5 when it starts, and is told what to do when the stream ends (so closing it later does not stop at a question).
 2. A few SmoovPlay settings change for this run: its own frame generation off, its stats overlay off, chiaki left visible. SmoovPlay's settings file is backed up first.
 3. SmoovPlay starts (on your second graphics card if you have two NVIDIA cards and the option is on) and its Play button is pressed through UI Automation.
-4. The app waits for chiaki to wake the PS5 and for the picture. If the PS5 asks for your login passcode and chiaki does not have the right one stored, the chiaki window comes to the front and you type it there. chiaki's Update Console Pin button keeps it for next time.
+4. Before SmoovPlay starts, the app looks for your PS5 on the local network (the PS5's own discovery message, which does not wake it) and logs whether it is awake or in rest mode. If you press Play within 30 seconds of a Stop that put the PS5 to sleep, it waits out the rest of those 30 seconds first. Then it waits for chiaki to wake the PS5 and for the picture. The stream only counts as up once chiaki has really received it and SmoovPlay shows it. If chiaki tries to reach the PS5 over the internet (PSN) instead of your local network, the app closes SmoovPlay and chiaki and starts again, up to two more times. If the PS5 asks for your login passcode and chiaki does not have the right one stored, the chiaki window comes to the front and you type it there. chiaki's Update Console Pin button keeps it for next time.
 5. chiaki is minimized and the SmoovPlay window is sized to exactly 1920x1080 inside its frame.
 6. Veyra starts with its own private data folder, so your normal Veyra settings stay as they are. Veyra's startup music is turned off in that folder only. The app clicks Start on "Continue last", then double clicks the picture for fullscreen.
+
+The app only says Ready once real frames arrive: with DLSS 5 on, Veyra's last three seconds must show at least 15 real frames a second. Otherwise it says "No picture is arriving from the stream" and closes everything.
 
 Stop ends the stream (and puts the PS5 to sleep if that option is on), closes Veyra, chiaki and SmoovPlay politely, and puts the settings back. Nothing is force closed; if something stays open the app tells you.
 
@@ -113,6 +115,7 @@ The app does not include SmoovPlay, Veyra or chiaki-ng. You install those yourse
 
 These switches are for testing and stay in the release:
 
+- `--probe-ps5` looks for your paired PS5 on the local network and prints awake, rest mode or no answer. It sends only the small PS5 discovery message; it does not wake the PS5 or connect to it.
 - `--verify-only <file>` checks a file against the two official downloads above and prints match or mismatch. It never runs or unzips the file.
 - `--pretend-missing smoovplay,ps5,veyra` opens the window (or `--selftest`) as if those were missing, to see the Setup check. It changes nothing else.
 - `--selftest` prints what was found (folders, versions, PS5 name, graphics cards, screen scaling) and exits.
