@@ -11,7 +11,7 @@ namespace Gta6Ps5Launcher
         public bool Dlss5 = true;
         public string DlssQuality = "max";     // max (1440p) or balanced (1080p)
         public string Upscaler = "ultra";      // ultra, high or medium
-        public bool FrameGen = true;
+        public int Fps = 60;                   // on screen: 30 (frame generation off), 60, 90 or 120
         public int BitrateMbps = 200;          // 200, 100, 50 or 15
         public bool? SecondCard;               // null until the user picks; then on when two NVIDIA cards exist
         public bool SleepOnStop = true;        // chiaki's disconnect_action while a run is stopped: sleep, or nothing
@@ -21,6 +21,7 @@ namespace Gta6Ps5Launcher
 
         public static readonly int[] Bitrates = { 200, 100, 50, 15 };
         public static readonly string[] Upscalers = { "ultra", "high", "medium" };
+        public static readonly int[] FrameRates = { 30, 60, 90, 120 };
 
         public static AppSettings Load()
         {
@@ -34,7 +35,9 @@ namespace Gta6Ps5Launcher
                 if (q == "max" || q == "balanced") s.DlssQuality = q;
                 string u = MiniJson.AsString(o["upscaler"], s.Upscaler);
                 if (Array.IndexOf(Upscalers, u) >= 0) s.Upscaler = u;
-                s.FrameGen = MiniJson.AsBool(o["frame_generation"], s.FrameGen);
+                int fps = (int)MiniJson.AsLong(o["fps"], 0);
+                if (Array.IndexOf(FrameRates, fps) >= 0) s.Fps = fps;
+                else if (o["frame_generation"] is bool fg) s.Fps = fg ? 60 : 30;   // settings saved by 0.1.0
                 int b = (int)MiniJson.AsLong(o["bitrate_mbps"], s.BitrateMbps);
                 if (Array.IndexOf(Bitrates, b) >= 0) s.BitrateMbps = b;
                 if (o["second_card"] is bool sc) s.SecondCard = sc;
@@ -56,7 +59,7 @@ namespace Gta6Ps5Launcher
             o["dlss5"] = Dlss5;
             o["dlss_quality"] = DlssQuality;
             o["upscaler"] = Upscaler;
-            o["frame_generation"] = FrameGen;
+            o["fps"] = JsonNumber.Of(Fps);
             o["bitrate_mbps"] = JsonNumber.Of(BitrateMbps);
             o["second_card"] = SecondCard.HasValue ? (object)SecondCard.Value : null;
             o["sleep_ps5_on_stop"] = SleepOnStop;

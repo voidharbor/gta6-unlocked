@@ -11,7 +11,7 @@ namespace Gta6Ps5Launcher
 {
     internal sealed class StatsContext
     {
-        public bool Dlss5 = true, DlssMax = true, FrameGen = true;
+        public bool Dlss5 = true, DlssMax = true;
         public string SmoovDir, VeyraDir;
     }
 

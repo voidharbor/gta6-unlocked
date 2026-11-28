@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -29,12 +30,17 @@ namespace Gta6Ps5Launcher
     {
         public const string SmoovTested = "0.3.11";
         public const string VeyraTested = "2.1.9 NVIDIA";
+        public const string SmoovUrl = "https://github.com/smoovplay/smoovplay";
+        public const string VeyraUrl = "https://github.com/Likely7/Veyra-NRVideo";
+
+        // Test switch --pretend-missing smoovplay,ps5,veyra: detection reports these as missing. Nothing else changes.
+        public static readonly HashSet<string> PretendMissing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static AppStatus Smoov(string chosenDir)
         {
             string dir = string.IsNullOrEmpty(chosenDir) ? AppPaths.DefaultSmoovDir : chosenDir;
             var st = new AppStatus { Name = "SmoovPlay", Dir = dir, TestedVersion = SmoovTested };
-            st.Found = File.Exists(Path.Combine(dir, "SmoovPlay.exe"));
+            st.Found = File.Exists(Path.Combine(dir, "SmoovPlay.exe")) && !PretendMissing.Contains("smoovplay");
             if (!st.Found) return st;
             st.Version = SmoovVersion(dir);
             st.Tested = st.Version == SmoovTested;
@@ -45,7 +51,7 @@ namespace Gta6Ps5Launcher
         {
             string dir = string.IsNullOrEmpty(chosenDir) ? FindVeyraDir() : chosenDir;
             var st = new AppStatus { Name = "Veyra", Dir = dir ?? AppPaths.VeyraParentDir, TestedVersion = VeyraTested };
-            st.Found = dir != null && File.Exists(Path.Combine(dir, "veyra_qml_ui.exe"));
+            st.Found = dir != null && File.Exists(Path.Combine(dir, "veyra_qml_ui.exe")) && !PretendMissing.Contains("veyra");
             if (!st.Found) return st;
             st.Version = VeyraVersion(dir);
             st.Tested = st.Version == VeyraTested;
@@ -128,8 +134,21 @@ namespace Gta6Ps5Launcher
         }
 
         // The PS5's name as paired in chiaki. Only this one value is read; keys and passcodes are never touched.
+        // A PS5 is paired once chiaki has a registered host.
+        public static bool Ps5Paired()
+        {
+            if (PretendMissing.Contains("ps5")) return false;
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Chiaki\Chiaki\registered_hosts\1"))
+                    return k != null;
+            }
+            catch (Exception) { return false; }
+        }
+
         public static string Ps5Nickname()
         {
+            if (PretendMissing.Contains("ps5")) return null;
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Chiaki\Chiaki\registered_hosts\1"))

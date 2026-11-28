@@ -23,7 +23,9 @@ namespace Gta6Ps5Launcher
         public bool Dlss5 = true;
         public bool DlssMax = true;
         public string Upscaler = "ultra";
-        public bool FrameGen = true;
+        public int Fps = 60;                   // on screen: 30 (frame generation off), 60 (2x), 90 (3x) or 120 (4x)
+        public bool FrameGen => Fps > 30;
+        public int Multiplier => ChainFile.MultiplierValue(Fps);
         public int BitrateMbps = 200;
         public bool SecondCard;
         public bool SleepOnStop = true;
@@ -35,7 +37,7 @@ namespace Gta6Ps5Launcher
             Dlss5 = s.Dlss5,
             DlssMax = s.DlssQuality != "balanced",
             Upscaler = s.Upscaler,
-            FrameGen = s.FrameGen,
+            Fps = s.Fps,
             BitrateMbps = s.BitrateMbps,
             SecondCard = secondCard,
             SleepOnStop = s.SleepOnStop,
@@ -49,7 +51,7 @@ namespace Gta6Ps5Launcher
         public bool CaptureStarted;
         public bool Fullscreen;
         public long LogOffset;
-        public string UriLine, GraphLine, NrModelLine;
+        public string UriLine, GraphLine, NrModelLine, AdmissionLine;
     }
 
     // Runs the launch sequence on a background thread. Every wait can be cut short by RequestStop().
@@ -57,7 +59,7 @@ namespace Gta6Ps5Launcher
     {
         // Measured on Veyra 2.1.9 at 100% scaling. If Veyra changes its layout, these are the numbers to re-measure.
         const int VeyraWinX = 760, VeyraWinY = 200, VeyraWinW = 1920, VeyraWinH = 914;
-        const int VeyraContinueX = 1431, VeyraContinueY = 723;   // Start button of "Continue last"
+        const int VeyraStartDX = 471, VeyraStartDY = 266;        // Start button of "Continue last", from the client centre (1431,723 at 1920x914)
         const int ChiakiHostX = 300, ChiakiHostY = 190;          // the PS5 row in chiaki's console list
         const int StreamW = 1920, StreamH = 1080, StreamTop = 120;
 
@@ -167,7 +169,7 @@ namespace Gta6Ps5Launcher
         {
             started = DateTime.Now;
             Detail($"Options: DLSS 5 {(o.Dlss5 ? "on" : "off")}, quality {(o.DlssMax ? "max" : "balanced")}, upscaler {o.Upscaler}, " +
-                   $"frame generation {(o.FrameGen ? "on" : "off")}, bitrate {o.BitrateMbps} Mbps, second card {(o.SecondCard ? "on" : "off")}");
+                   $"frame rate {o.Fps}, bitrate {o.BitrateMbps} Mbps, second card {(o.SecondCard ? "on" : "off")}");
             Detail("SmoovPlay folder: " + o.SmoovDir);
             Detail("Veyra folder: " + (o.VeyraDir ?? "(none)"));
 
@@ -238,7 +240,7 @@ namespace Gta6Ps5Launcher
             // 9 to 11. Veyra
             var res = RunVeyra(vh);
             Say(res.Fullscreen ? StepKind.Good : StepKind.Warn,
-                res.Fullscreen ? $"Ready. 1440p, {(o.FrameGen ? "60" : "30")} fps, DLSS 5" : "Ready, but not fullscreen. Double click the picture.");
+                res.Fullscreen ? $"Ready. 1440p, {o.Fps} fps, DLSS 5" : "Ready, but not fullscreen. Double click the picture.");
         }
 
         void Preflight(bool full)
@@ -447,11 +449,11 @@ namespace Gta6Ps5Launcher
             Say(StepKind.Info, "Starting DLSS 5");
             if (!WinTools.MeasureCrop(source, out Crop crop)) throw new ChainError("Could not measure the SmoovPlay window.");
             string label = "SmoovPlay · " + crop.ClientWidth + "x" + crop.ClientHeight;
-            byte[] chain = ChainFile.Write(Res.VeyraChainMax(), o.Upscaler, o.DlssMax ? "max" : "balanced", o.FrameGen);
+            byte[] chain = ChainFile.Write(Res.VeyraChainMax(), o.Upscaler, o.DlssMax ? "max" : "balanced", o.Fps);
             VeyraData.Prepare(AppPaths.VeyraData, chain, Res.VeyraMigration(), crop, label);
             Detail($"Veyra data folder ready: {AppPaths.VeyraData}");
             Detail($"Capture source \"{label}\", crop {crop.Left}/{crop.Top}/{crop.Right}/{crop.Bottom}, upscaler {o.Upscaler}, " +
-                   $"DLSS 5 at {(o.DlssMax ? "1440p" : "1080p")}, frame generation {(o.FrameGen ? "on" : "off")}");
+                   $"DLSS 5 at {(o.DlssMax ? "1440p" : "1080p")}, frame rate {o.Fps} ({(o.FrameGen ? o.Multiplier + "x frame generation" : "frame generation off")})");
 
             var psi = new ProcessStartInfo(VeyraExe, "--data-dir \"" + AppPaths.VeyraData + "\"") { WorkingDirectory = o.VeyraDir, UseShellExecute = false };
             veyra = Process.Start(psi);
@@ -462,20 +464,24 @@ namespace Gta6Ps5Launcher
             if (wh == IntPtr.Zero) throw new ChainError("Veyra's window went away.");
 
             double s = WinTools.Scale(wh);
-            var pb = WinTools.PrimaryBounds;
             Native.ShowWindow(wh, Native.SW_SHOWNOACTIVATE);
-            Native.SetWindowPos(wh, IntPtr.Zero, pb.X + VeyraWinX, pb.Y + VeyraWinY, WinTools.Px(VeyraWinW, s), WinTools.Px(VeyraWinH, s),
-                Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
-            Detail($"Veyra window at {pb.X + VeyraWinX},{pb.Y + VeyraWinY}, scale {s:0.##}");
+            SizeVeyra(wh, s);
             Wait(2000);
 
             // Veyra's window has no accessibility tree, so this is a posted click on the Start button of "Continue last".
+            // Veyra only shows its controls fully while it is the active window, so it is raised first.
             Say(StepKind.Info, "Starting the capture in Veyra");
             string fresh = "";
             for (int attempt = 1; attempt <= 2 && !res.CaptureStarted; attempt++)
             {
                 long start = FileLength(VeyraLog);
-                WinTools.PostClick(wh, WinTools.Px(VeyraContinueX, s), WinTools.Px(VeyraContinueY, s));
+                if (attempt > 1) SizeVeyra(wh, s);
+                WinTools.Raise(wh);
+                Wait(300);
+                var cs = WinTools.ClientSize(wh);
+                int cx = cs.Width / 2 + WinTools.Px(VeyraStartDX, s), cy = cs.Height / 2 + WinTools.Px(VeyraStartDY, s);
+                Detail($"Clicking Start at {cx},{cy} in a {cs.Width}x{cs.Height} window");
+                WinTools.PostClick(wh, cx, cy);
                 for (int i = 0; i < 50 && !res.CaptureStarted; i++)
                 {
                     Wait(500);
@@ -496,6 +502,8 @@ namespace Gta6Ps5Launcher
             Say(StepKind.Info, "Going fullscreen");
             for (int attempt = 1; attempt <= 2 && !IsFullscreen(wh); attempt++)
             {
+                WinTools.Raise(wh);
+                Wait(300);
                 Native.GetClientRect(wh, out var c);
                 WinTools.PostDoubleClick(wh, c.Width / 2, c.Height / 2);
                 Wait(3000);
@@ -503,7 +511,42 @@ namespace Gta6Ps5Launcher
             WinTools.Raise(wh);
             res.Fullscreen = IsFullscreen(wh);
             if (!res.Fullscreen) Say(StepKind.Warn, "DLSS 5 is running but not fullscreen. Double click the picture.");
+            CheckMultiplier(res);
             return res;
+        }
+
+        // Veyra sometimes snaps its window back to 1280x800 just after it is sized, so size it until it sticks.
+        void SizeVeyra(IntPtr wh, double s)
+        {
+            var pb = WinTools.PrimaryBounds;
+            var want = new Rectangle(pb.X + VeyraWinX, pb.Y + VeyraWinY, WinTools.Px(VeyraWinW, s), WinTools.Px(VeyraWinH, s));
+            for (int attempt = 1; attempt <= 5; attempt++)
+            {
+                Native.SetWindowPos(wh, IntPtr.Zero, want.X, want.Y, want.Width, want.Height, Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+                Wait(400);
+                var got = WinTools.WindowRect(wh);
+                if (got.Size == want.Size)
+                {
+                    Detail($"Veyra window {got.Width}x{got.Height} at {got.X},{got.Y}, scale {s:0.##}" + (attempt > 1 ? $" (took {attempt} tries)" : ""));
+                    return;
+                }
+                Detail($"Veyra window is {got.Width}x{got.Height}, sizing it again");
+            }
+            var final = WinTools.ClientSize(wh);
+            Detail($"Veyra kept its own size, client {final.Width}x{final.Height}; the Start click follows that size");
+        }
+
+        // With frame generation on, Veyra logs the multiplier it actually runs once a second.
+        void CheckMultiplier(VeyraResult res)
+        {
+            if (!o.FrameGen) return;
+            long from = res.LogOffset;
+            res.AdmissionLine = LastLine(ReadFrom(VeyraLog, ref from), "[live-fg-admission]");
+            if (res.AdmissionLine == null) { Detail("Veyra has not logged its frame generation multiplier yet"); return; }
+            var m = System.Text.RegularExpressions.Regex.Match(res.AdmissionLine, @"multiplier=(\d+) requestedMultiplier=(\d+)");
+            Detail("Veyra: " + (m.Success ? m.Value : Trim(res.AdmissionLine)));
+            if (m.Success && (m.Groups[1].Value != o.Multiplier.ToString() || m.Groups[2].Value != o.Multiplier.ToString()))
+                Say(StepKind.Warn, $"Heads up: Veyra runs {m.Groups[1].Value}x frame generation, not {o.Multiplier}x.");
         }
 
         void CheckVeyraLog(string fresh, VeyraResult res)
@@ -637,7 +680,7 @@ namespace Gta6Ps5Launcher
             started = DateTime.Now;
             try
             {
-                Detail($"Options: quality {(o.DlssMax ? "max" : "balanced")}, upscaler {o.Upscaler}, frame generation {(o.FrameGen ? "on" : "off")}");
+                Detail($"Options: quality {(o.DlssMax ? "max" : "balanced")}, upscaler {o.Upscaler}, frame rate {o.Fps}");
                 Detail("Veyra folder: " + (o.VeyraDir ?? "(none)"));
                 if (!File.Exists(VeyraExe)) throw new ChainError("Veyra is not in " + (o.VeyraDir ?? "the Veyra folder") + ".");
                 Preflight(false);
@@ -657,6 +700,9 @@ namespace Gta6Ps5Launcher
                 Findings.Add("graph: " + Trim(LastLine(text, "[graph] initialized")));
                 Findings.Add("DLSS 5: " + Trim(LastLine(text, "[nr-model]")));
                 Findings.Add("capture: " + Trim(LastLine(text, "open uri screen:")));
+                string admission = LastLine(text, "[live-fg-admission]");
+                var am = admission == null ? null : Regex.Match(admission, @"multiplier=\d+ requestedMultiplier=\d+ admitted=\w+");
+                Findings.Add("frame generation: " + (admission == null ? "(no live-fg-admission line)" : am.Success ? am.Value : Trim(admission)));
                 Findings.Add("fullscreen: " + (res.Fullscreen ? "yes" : "no"));
                 var rates = text.Split('\n').Where(l => l.Contains("[frame-rate]")).Select(l => l.Trim()).ToList();
                 var parsed = rates.Select(ParseRate).Where(r => r != null).ToList();

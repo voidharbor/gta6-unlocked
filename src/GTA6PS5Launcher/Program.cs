@@ -19,12 +19,20 @@ namespace Gta6Ps5Launcher
         [STAThread]
         static int Main(string[] args)
         {
-            var flags = args.Select(a => a.ToLowerInvariant()).ToArray();
+            var flags = args.Select(a => a.ToLowerInvariant()).ToList();
+            int pm = flags.IndexOf("--pretend-missing");
+            if (pm >= 0)
+            {
+                if (pm + 1 < flags.Count)
+                    foreach (var item in flags[pm + 1].Split(',')) Detect.PretendMissing.Add(item.Trim());
+                flags.RemoveRange(pm, Math.Min(2, flags.Count - pm));
+            }
             bool selfTest = flags.Contains("--selftest");
             bool overlayDemo = flags.Contains("--overlay-demo");
             bool veyraOnly = flags.Contains("--veyra-only");
+            int vo = flags.IndexOf("--verify-only");
             bool help = flags.Contains("--help") || flags.Contains("-h") || flags.Contains("/?");
-            bool cli = selfTest || overlayDemo || veyraOnly || help || flags.Length > 0;
+            bool cli = selfTest || overlayDemo || veyraOnly || help || vo >= 0 || flags.Count > 0;
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -34,6 +42,11 @@ namespace Gta6Ps5Launcher
                 Cli.AttachConsole();
                 try
                 {
+                    if (vo >= 0)
+                    {
+                        int at = Array.FindIndex(args, a => a.Equals("--verify-only", StringComparison.OrdinalIgnoreCase));
+                        return Cli.VerifyOnly(at + 1 < args.Length ? args[at + 1] : null);
+                    }
                     if (selfTest) return Cli.SelfTest();
                     if (overlayDemo) return Cli.OverlayDemo();
                     if (veyraOnly) return Cli.VeyraOnly(args);

@@ -18,6 +18,12 @@
     <Compile Include="..\..\src\GTA6PS5Launcher\ChainFile.cs" Link="ChainFile.cs" />
     <Compile Include="..\..\src\GTA6PS5Launcher\MiniJson.cs" Link="MiniJson.cs" />
     <Compile Include="..\..\src\GTA6PS5Launcher\VeyraData.cs" Link="VeyraData.cs" />
+    <Compile Include="..\..\src\GTA6PS5Launcher\Installer.cs" Link="Installer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +31,8 @@
     <EmbeddedResource Include="fixtures\veyra-written-dlss1080.v1" LogicalName="veyra-written-dlss1080.v1" />
     <EmbeddedResource Include="fixtures\veyra-written-fgoff.v1" LogicalName="veyra-written-fgoff.v1" />
     <EmbeddedResource Include="fixtures\veyra-written-high.v1" LogicalName="veyra-written-high.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-fg4x.v1" LogicalName="veyra-written-fg4x.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-fg3x.v1" LogicalName="veyra-written-fg3x.v1" />
     <EmbeddedResource Include="fixtures\veyra-written-qml-preferences.v1.json" LogicalName="veyra-written-qml-preferences.v1.json" />
     <EmbeddedResource Include="fixtures\smoovplay-0.3.11-settings.json" LogicalName="smoovplay-0.3.11-settings.json" />
   </ItemGroup>

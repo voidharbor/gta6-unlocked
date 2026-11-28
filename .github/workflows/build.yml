@@ -13,6 +13,10 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      OUT: src\GTA6PS5Launcher\bin\Release\net48
+      EXE: GTA6-PS5-Launcher.exe
+      ZIP: GTA6-PS5-Launcher.zip
     steps:
       - uses: actions/checkout@v4
 
@@ -23,23 +27,33 @@ jobs:
       - name: Build
         run: dotnet build GTA6-PS5-Launcher.sln -c Release
 
-      - name: Test
+      - name: Unit tests
         run: tests\ChainFile.Tests\bin\Release\net48\ChainFile.Tests.exe
 
-      - name: Checksum
+      - name: Zip and checksums
         shell: pwsh
         run: |
-          $exe = 'src\GTA6PS5Launcher\bin\Release\net48\GTA6-PS5-Launcher.exe'
-          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  GTA6-PS5-Launcher.exe" | Out-File -Encoding ascii "$exe.sha256"
-          "SHA-256: $hash"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "$env:OUT\$env:EXE" dist\
+          Compress-Archive -Path "dist\$env:EXE" -DestinationPath "dist\$env:ZIP" -Force
+          $exeHash = (Get-FileHash "dist\$env:EXE" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash "dist\$env:ZIP" -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "SHA-256 of $env:EXE`: ``$exeHash``"
+            ""
+            "SHA-256 of $env:ZIP`: ``$zipHash``"
+            ""
+            "Built by this repo's public GitHub Actions workflow from the tagged source."
+          ) | Set-Content -Encoding utf8 dist\notes.md
+          Get-Content dist\notes.md
 
       - uses: actions/upload-artifact@v4
         with:
           name: GTA6-PS5-Launcher
           path: |
-            src/GTA6PS5Launcher/bin/Release/net48/GTA6-PS5-Launcher.exe
-            src/GTA6PS5Launcher/bin/Release/net48/GTA6-PS5-Launcher.exe.sha256
+            dist/${{ env.EXE }}
+            dist/${{ env.ZIP }}
+            dist/notes.md
 
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -47,11 +61,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $dir = 'src\GTA6PS5Launcher\bin\Release\net48'
-          $files = "$dir\GTA6-PS5-Launcher.exe", "$dir\GTA6-PS5-Launcher.exe.sha256"
-          gh release view $env:GITHUB_REF_NAME *> $null
+          $tag = $env:GITHUB_REF_NAME
+          $files = "dist\$env:EXE", "dist\$env:ZIP"
+          gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:GITHUB_REF_NAME $files --clobber
+            gh release upload $tag $files --clobber
+            $body = gh release view $tag --json body -q .body
+            $notes = Get-Content dist\notes.md -Raw
+            if ($body -notmatch 'SHA-256 of') {
+              ($body + "`n`n" + $notes) | Set-Content -Encoding utf8 dist\merged.md
+              gh release edit $tag --notes-file dist\merged.md
+            }
           } else {
-            gh release create $env:GITHUB_REF_NAME $files --title $env:GITHUB_REF_NAME --generate-notes
+            gh release create $tag $files --title $tag --notes-file dist\notes.md
           }

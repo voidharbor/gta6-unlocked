@@ -20,7 +20,7 @@ namespace Gta6Ps5Launcher
         Button playButton;
         Label statusLabel;
         TextBox logBox;
-        RadioButton[] dlssSeg, qualitySeg, upscalerSeg, frameGenSeg, bitrateSeg;
+        RadioButton[] dlssSeg, qualitySeg, upscalerSeg, frameRateSeg, bitrateSeg;
         CheckBox secondCard, sleepOnStop;
         HotkeyBox hotkeyBox;
         Label hotkeyNote;
@@ -29,6 +29,18 @@ namespace Gta6Ps5Launcher
         Button smoovBrowse, veyraBrowse;
 
         AppStatus smoov, veyra;
+        bool ps5Paired;
+        string ps5Name;
+        Panel logFrame, setupStrip;
+        Label setupReason;
+        SetupRow rowSmoov, rowPs5, rowVeyra;
+        readonly System.Windows.Forms.Timer recheck = new System.Windows.Forms.Timer { Interval = 3000 };
+
+        sealed class SetupRow
+        {
+            public Label Mark, Name, Detail;
+            public Button Fix;
+        }
         StatsOverlay overlay;
         StatsSampler sampler;
         System.Windows.Forms.Timer overlayTimer;
@@ -55,6 +67,7 @@ namespace Gta6Ps5Launcher
 
             BuildHeader();
             BuildPlayArea();
+            BuildSetupStrip();
             BuildDlss(228);
             BuildGraphics(314);
             BuildOverlay(488);
@@ -103,7 +116,7 @@ namespace Gta6Ps5Launcher
             statusLabel = new Label { Location = new Point(20, 130), Size = new Size(520, 20), ForeColor = Theme.Muted, AutoEllipsis = true, BackColor = Theme.Back, Text = "" };
             Controls.Add(statusLabel);
 
-            var frame = new Panel { Location = new Point(20, 152), Size = new Size(520, 64), BackColor = Theme.Surface, Padding = new Padding(8, 5, 2, 5) };
+            var frame = logFrame = new Panel { Location = new Point(20, 152), Size = new Size(520, 64), BackColor = Theme.Surface, Padding = new Padding(8, 5, 2, 5) };
             logBox = new TextBox
             {
                 Multiline = true,
@@ -122,6 +135,95 @@ namespace Gta6Ps5Launcher
             Controls.Add(frame);
         }
 
+        // Shown instead of the status line and log while something the launcher needs is missing.
+        void BuildSetupStrip()
+        {
+            setupStrip = new Panel { Location = new Point(20, 130), Size = new Size(520, 88), BackColor = Theme.Surface, Visible = false };
+            setupStrip.Controls.Add(new Label { Text = "SETUP CHECK", Font = new Font("Segoe UI Semibold", 8.25f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(8, 5), BackColor = Theme.Surface });
+            setupReason = new Label { Location = new Point(96, 5), Size = new Size(416, 16), AutoEllipsis = true, ForeColor = Theme.Warn, BackColor = Theme.Surface, TextAlign = ContentAlignment.TopRight };
+            setupStrip.Controls.Add(setupReason);
+            rowSmoov = SetupRowAt(24, "SmoovPlay installed", SetupItem.SmoovPlay);
+            rowPs5 = SetupRowAt(44, "PS5 paired in SmoovPlay", SetupItem.Ps5);
+            rowVeyra = SetupRowAt(64, "Veyra found", SetupItem.Veyra);
+            Controls.Add(setupStrip);
+            recheck.Tick += (s, e) => { if (state == RunState.Idle && setupStrip.Visible) Redetect(); };
+            Activated += (s, e) => { if (state == RunState.Idle && !loading) Redetect(); };
+        }
+
+        SetupRow SetupRowAt(int y, string name, SetupItem item)
+        {
+            var r = new SetupRow
+            {
+                Mark = new Label { Location = new Point(8, y), Size = new Size(18, 20), Font = new Font("Segoe UI Symbol", 9.5f, FontStyle.Bold), BackColor = Theme.Surface, TextAlign = ContentAlignment.MiddleLeft },
+                Name = new Label { Text = name, Location = new Point(28, y), Size = new Size(160, 20), ForeColor = Theme.Fore, BackColor = Theme.Surface, TextAlign = ContentAlignment.MiddleLeft },
+                Detail = new Label { Location = new Point(190, y), Size = new Size(254, 20), ForeColor = Theme.Muted, BackColor = Theme.Surface, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft },
+                Fix = new Button
+                {
+                    Text = "Fix",
+                    Location = new Point(450, y),
+                    Size = new Size(62, 20),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Theme.Accent,
+                    ForeColor = Color.White,
+                    Font = new Font("Segoe UI Semibold", 8.25f),
+                    UseVisualStyleBackColor = false,
+                    Cursor = Cursors.Hand,
+                },
+            };
+            r.Fix.FlatAppearance.BorderSize = 0;
+            r.Fix.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
+            r.Fix.Click += (s, e) =>
+            {
+                using (var dlg = new SetupDialog(item, settings, () => Ui(Redetect)))
+                    dlg.ShowDialog(this);
+                Redetect();
+            };
+            setupStrip.Controls.Add(r.Mark);
+            setupStrip.Controls.Add(r.Name);
+            setupStrip.Controls.Add(r.Detail);
+            setupStrip.Controls.Add(r.Fix);
+            return r;
+        }
+
+        static void SetRow(SetupRow r, bool ok, bool needed, string detail)
+        {
+            r.Mark.Text = ok ? "\u2713" : "\u2715";
+            r.Mark.ForeColor = ok ? Theme.Good : needed ? Theme.Bad : Theme.Warn;
+            r.Detail.Text = detail;
+            r.Fix.Visible = !ok;
+        }
+
+        bool CanPlay => smoov.Found && ps5Paired && (!settings.Dlss5 || veyra.Found);
+
+        void UpdateSetupStrip()
+        {
+            SetRow(rowSmoov, smoov.Found, true, smoov.Found ? smoov.Summary() : "not installed (about 140 MB download, 8 GB installed)");
+            SetRow(rowPs5, ps5Paired, true, ps5Paired ? (ps5Name ?? "paired") : smoov.Found ? "not paired yet" : "install SmoovPlay first");
+            SetRow(rowVeyra, veyra.Found, settings.Dlss5, veyra.Found ? veyra.Summary() : settings.Dlss5 ? "not found (about 730 MB download)" : "only needed for DLSS 5");
+
+            var need = new System.Collections.Generic.List<string>();
+            if (!smoov.Found) need.Add("SmoovPlay");
+            if (!ps5Paired) need.Add("a paired PS5");
+            if (settings.Dlss5 && !veyra.Found) need.Add("Veyra (or DLSS 5 off)");
+            setupReason.Text = need.Count > 0 ? "Play needs " + ChainRunner.Join(need) : "Ready with DLSS 5 off";
+            setupReason.ForeColor = need.Count > 0 ? Theme.Warn : Theme.Good;
+
+            bool show = state == RunState.Idle && (!smoov.Found || !ps5Paired || !veyra.Found);
+            setupStrip.Visible = show;
+            statusLabel.Visible = !show;
+            logFrame.Visible = !show;
+            if (show) recheck.Start(); else recheck.Stop();
+        }
+
+        void Redetect()
+        {
+            if (IsDisposed) return;
+            bool before = CanPlay;
+            RefreshPaths();
+            UpdateEnabled();
+            if (!before && CanPlay) { AppendLog("Setup check complete"); Status(StepKind.Info, "Press Play to start"); }
+        }
+
         void BuildDlss(int y)
         {
             Section("DLSS 5", y);
@@ -138,8 +240,11 @@ namespace Gta6Ps5Launcher
             Row("Upscaler level", y + 20, "RTX Video Super Resolution quality in Veyra (1080p to 1440p).");
             upscalerSeg = Seg(ControlX, y + 20, 240, new[] { "Ultra", "High", "Medium" }, Math.Max(0, Array.IndexOf(AppSettings.Upscalers, settings.Upscaler)),
                 i => { settings.Upscaler = AppSettings.Upscalers[i]; Save(); });
-            Row("Frame generation to 60 fps", y + 52, "DLSS frame generation in Veyra: the 30 fps game becomes 60 fps on screen.");
-            frameGenSeg = Seg(ControlX, y + 52, 160, new[] { "On", "Off" }, settings.FrameGen ? 0 : 1, i => { settings.FrameGen = i == 0; Save(); });
+            Row("Frame rate", y + 52, "DLSS frame generation in Veyra. The game runs at 30 fps: 60 adds one generated frame per real one, " +
+                "90 adds two, 120 adds three. Higher is smoother to watch but shows more artifacts around the HUD; the controls feel the same. " +
+                "90 looks best with G-SYNC or FreeSync.");
+            frameRateSeg = Seg(ControlX, y + 52, 304, new[] { "30 (off)", "60", "90", "120" }, Math.Max(0, Array.IndexOf(AppSettings.FrameRates, settings.Fps)),
+                i => { settings.Fps = AppSettings.FrameRates[i]; Save(); });
             Row("Stream bitrate", y + 84, "How much data the PS5 may send per second. Higher is clearer; lower copes better with weak Wi-Fi.");
             bitrateSeg = Seg(ControlX, y + 84, 240, new[] { "200", "100", "50", "15" }, Math.Max(0, Array.IndexOf(AppSettings.Bitrates, settings.BitrateMbps)),
                 i => { settings.BitrateMbps = AppSettings.Bitrates[i]; Save(); });
@@ -361,8 +466,8 @@ namespace Gta6Ps5Launcher
         {
             var o = runOptions;
             if (o != null && state != RunState.Idle)
-                return new StatsContext { Dlss5 = o.Dlss5, DlssMax = o.DlssMax, FrameGen = o.FrameGen, SmoovDir = o.SmoovDir, VeyraDir = o.VeyraDir };
-            return new StatsContext { Dlss5 = settings.Dlss5, DlssMax = settings.DlssQuality != "balanced", FrameGen = settings.FrameGen, SmoovDir = smoov.Dir, VeyraDir = veyra.Found ? veyra.Dir : null };
+                return new StatsContext { Dlss5 = o.Dlss5, DlssMax = o.DlssMax, SmoovDir = o.SmoovDir, VeyraDir = o.VeyraDir };
+            return new StatsContext { Dlss5 = settings.Dlss5, DlssMax = settings.DlssQuality != "balanced", SmoovDir = smoov.Dir, VeyraDir = veyra.Found ? veyra.Dir : null };
         }
 
         void ToggleOverlay()
@@ -393,6 +498,8 @@ namespace Gta6Ps5Launcher
         {
             smoov = Detect.Smoov(settings.SmoovDir);
             veyra = Detect.Veyra(settings.VeyraDir);
+            ps5Paired = Detect.Ps5Paired();
+            ps5Name = Detect.Ps5Nickname();
             ShowPath(smoov, smoovDot, smoovPath, smoovVersion);
             ShowPath(veyra, veyraDot, veyraPath, veyraVersion);
         }
@@ -425,7 +532,7 @@ namespace Gta6Ps5Launcher
                 }
                 if (isSmoov) settings.SmoovDir = dlg.SelectedPath; else settings.VeyraDir = dlg.SelectedPath;
                 Save();
-                RefreshPaths();
+                Redetect();
             }
         }
 
@@ -445,22 +552,37 @@ namespace Gta6Ps5Launcher
 
         void Greet()
         {
-            if (!smoov.Found) Status(StepKind.Warn, "SmoovPlay not found. Set its folder under Paths.");
-            else if (!veyra.Found && settings.Dlss5) Status(StepKind.Warn, "Veyra not found. Set its folder under Paths, or turn DLSS 5 off.");
-            else Status(StepKind.Info, "Press Play to start");
-            string ps5 = Detect.Ps5Nickname();
-            AppendLog(ps5 != null ? $"PS5 paired in chiaki: {ps5}" : "No PS5 paired in chiaki yet. Pair it once inside SmoovPlay first.");
+            Status(StepKind.Info, "Press Play to start");
+            AppendLog(ps5Paired ? $"PS5 paired in chiaki: {ps5Name ?? "yes"}" : "No PS5 paired in chiaki yet. Pair it once inside SmoovPlay first.");
             AppendLog($"SmoovPlay {smoov.Summary()}, Veyra {veyra.Summary()}");
+            foreach (var line in UntestedNotes()) AppendLog(line);
+        }
+
+        System.Collections.Generic.IEnumerable<string> UntestedNotes()
+        {
+            if (smoov.Found && !smoov.Tested)
+                yield return $"SmoovPlay {smoov.Version ?? "(unknown version)"} is untested with this launcher (tested with {Detect.SmoovTested}). Play still works; if a step fails, this may be why.";
+            if (settings.Dlss5 && veyra.Found && !veyra.Tested)
+                yield return $"Veyra {veyra.Version ?? "(unknown version)"} is untested with this launcher (tested with {Detect.VeyraTested}). Play still works, but its two clicks may miss.";
         }
 
         void UpdateEnabled()
         {
             bool idle = state == RunState.Idle;
+            UpdateSetupStrip();
+            if (idle)
+            {
+                bool can = CanPlay;
+                playButton.Enabled = can;
+                playButton.BackColor = can ? Theme.Accent : Theme.StopBack;
+                playButton.ForeColor = can ? Color.White : Theme.Dim;
+            }
+            else playButton.ForeColor = Color.White;
             bool dlss = settings.Dlss5;
             SetSegEnabled(dlssSeg, idle);
             SetSegEnabled(qualitySeg, idle && dlss);
             SetSegEnabled(upscalerSeg, idle && dlss);
-            SetSegEnabled(frameGenSeg, idle && dlss);
+            SetSegEnabled(frameRateSeg, idle && dlss);
             SetSegEnabled(bitrateSeg, idle);
             secondCard.Enabled = idle && gpuCount >= 2;
             sleepOnStop.Enabled = idle;
@@ -499,10 +621,8 @@ namespace Gta6Ps5Launcher
         void StartRun()
         {
             RefreshPaths();
-            if (!smoov.Found) { Status(StepKind.Error, "SmoovPlay not found. Set its folder under Paths."); return; }
-            if (settings.Dlss5 && !veyra.Found) { Status(StepKind.Error, "Veyra not found. Set its folder under Paths, or turn DLSS 5 off."); return; }
-            if (!smoov.Tested) AppendLog($"Heads up: SmoovPlay {smoov.Version ?? "(unknown version)"} is not the tested {Detect.SmoovTested}.");
-            if (settings.Dlss5 && !veyra.Tested) AppendLog($"Heads up: Veyra {veyra.Version ?? "(unknown version)"} is not the tested {Detect.VeyraTested}. Its clicks may miss.");
+            if (!CanPlay) { UpdateEnabled(); return; }
+            foreach (var line in UntestedNotes()) AppendLog(line);
 
             runOptions = ChainOptions.From(settings, smoov.Dir, veyra.Found ? veyra.Dir : null, gpuCount >= 2 && secondCard.Checked);
             runner = new ChainRunner(runOptions);

@@ -40,6 +40,7 @@ namespace Gta6Ps5Launcher
             var o = new JsonObject();
             o["cinePillHidden"] = true;
             o["contentRate"] = JsonNumber.Of(0);
+            o["introMusic"] = false;                  // no startup music each time the launcher starts Veyra
             o["lastPage"] = "home";
             o["lastSource"] = source;
             o["lastWindow"] = lastWindow;

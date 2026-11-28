@@ -15,6 +15,8 @@ namespace Gta6Ps5Launcher
         public const int DlssResIndexA = 11;    // DLSS 5 internal resolution: 5 = 1440p, 0 = 1080p
         public const int DlssResIndexB = 272;   // the same value, stored a second time
         public const int FrameGenIndex = 360;   // DLSS frame generation: 1 on, 0 off
+        public const int FgMultIndexA = 32;     // frame generation multiplier: 2 = 2x (60 fps), 3 = 3x, 4 = 4x (120 fps)
+        public const int FgMultIndexB = 38;     // the same value, stored a second time
         public const int ExpectedTokenCount = 624;
         public const string Header = "VEYRA_CHAIN_SESSION";
 
@@ -29,6 +31,11 @@ namespace Gta6Ps5Launcher
         }
 
         public static int DlssResValue(string quality) => string.Equals(quality, "balanced", StringComparison.OrdinalIgnoreCase) ? 0 : 5;
+
+        // On-screen frame rate from a 30 fps game: 30 = frame generation off, 60 = 2x, 90 = 3x, 120 = 4x.
+        // With frame generation off the multiplier keeps the base file's 2x, so "off" matches what Veyra writes.
+        public static int FrameGenValue(int fps) => fps > 30 ? 1 : 0;
+        public static int MultiplierValue(int fps) => fps >= 120 ? 4 : fps >= 90 ? 3 : 2;
 
         public static bool IsSpace(byte b) => b == (byte)' ' || b == (byte)'\t' || b == (byte)'\r' || b == (byte)'\n' || b == 0x0B || b == 0x0C;
 
@@ -52,25 +59,28 @@ namespace Gta6Ps5Launcher
             var t = Tokens(data);
             if (t.Count == 0 || t[0] != Header) throw new FormatException("Not a Veyra chain session file");
             if (t.Count != ExpectedTokenCount) throw new FormatException($"Unexpected Veyra chain layout ({t.Count} tokens, expected {ExpectedTokenCount})");
-            foreach (int idx in new[] { UpscalerIndex, DlssResIndexA, DlssResIndexB, FrameGenIndex })
+            foreach (int idx in new[] { UpscalerIndex, DlssResIndexA, DlssResIndexB, FrameGenIndex, FgMultIndexA, FgMultIndexB })
                 if (!int.TryParse(t[idx], NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                     throw new FormatException($"Token {idx} is not a number in this Veyra chain file");
         }
 
-        public static byte[] Write(byte[] baseFile, int upscaler, int dlssRes, int frameGen)
+        public static byte[] Write(byte[] baseFile, int upscaler, int dlssRes, int frameGen, int multiplier)
         {
+            string N(int v) => v.ToString(CultureInfo.InvariantCulture);
             var changes = new Dictionary<int, string>
             {
-                [UpscalerIndex] = upscaler.ToString(CultureInfo.InvariantCulture),
-                [DlssResIndexA] = dlssRes.ToString(CultureInfo.InvariantCulture),
-                [DlssResIndexB] = dlssRes.ToString(CultureInfo.InvariantCulture),
-                [FrameGenIndex] = frameGen.ToString(CultureInfo.InvariantCulture),
+                [UpscalerIndex] = N(upscaler),
+                [DlssResIndexA] = N(dlssRes),
+                [DlssResIndexB] = N(dlssRes),
+                [FrameGenIndex] = N(frameGen),
+                [FgMultIndexA] = N(multiplier),
+                [FgMultIndexB] = N(multiplier),
             };
             return Replace(baseFile, changes);
         }
 
-        public static byte[] Write(byte[] baseFile, string upscalerLevel, string dlssQuality, bool frameGen) =>
-            Write(baseFile, UpscalerValue(upscalerLevel), DlssResValue(dlssQuality), frameGen ? 1 : 0);
+        public static byte[] Write(byte[] baseFile, string upscalerLevel, string dlssQuality, int fps) =>
+            Write(baseFile, UpscalerValue(upscalerLevel), DlssResValue(dlssQuality), FrameGenValue(fps), MultiplierValue(fps));
 
         public static byte[] Replace(byte[] data, IDictionary<int, string> changes)
         {

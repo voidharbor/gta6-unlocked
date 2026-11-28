@@ -43,7 +43,10 @@ namespace Gta6Ps5Launcher
             Console.WriteLine("  --overlay-demo   show the stats overlay for 8 seconds and exit");
             Console.WriteLine("  --veyra-only     start only the DLSS 5 part (Veyra) against an open window titled \"SmoovPlay\",");
             Console.WriteLine("                   let it run 15 seconds, print what Veyra logged, close Veyra and exit");
-            Console.WriteLine("     with --veyra-only: --dlss-quality max|balanced  --upscaler ultra|high|medium  --framegen on|off");
+            Console.WriteLine("     with --veyra-only: --dlss-quality max|balanced  --upscaler ultra|high|medium  --fps 30|60|90|120");
+            Console.WriteLine("                        (--framegen on|off still works: on = 60, off = 30)");
+            Console.WriteLine("  --verify-only <file>  check a file against the official SmoovPlay installer and Veyra zip, print match or mismatch");
+            Console.WriteLine("  --pretend-missing smoovplay,ps5,veyra   open the window (or --selftest) as if those were missing");
             Console.WriteLine("In PowerShell, add | Out-Host so the console waits for the output.");
         }
 
@@ -63,7 +66,7 @@ namespace Gta6Ps5Launcher
             Line("Veyra folder:", veyra.Dir + (veyra.Found ? "" : "  (veyra_qml_ui.exe not found)"));
             Line("Veyra version:", veyra.Found ? (veyra.Version ?? "unknown") + (veyra.Tested ? "  (tested)" : $"  (not the tested {Detect.VeyraTested})") : "-");
             string ps5 = Detect.Ps5Nickname();
-            Line("PS5 paired in chiaki:", ps5 ?? "none found");
+            Line("PS5 paired in chiaki:", Detect.Ps5Paired() ? (ps5 ?? "yes") : "none found");
             int? kbps = Detect.ChiakiBitrateKbps();
             Line("chiaki stream bitrate:", kbps.HasValue ? $"{kbps.Value} kbps ({kbps.Value / 1000} Mbps)" : "not set (chiaki uses 15 Mbps)");
             Line("chiaki auto connect:", ChiakiSettings.HasHostMac() ? "possible (the paired PS5's address is stored)" : "not possible, the PS5 row gets clicked instead");
@@ -111,7 +114,7 @@ namespace Gta6Ps5Launcher
             var s = AppSettings.Load();
             var smoov = Detect.Smoov(s.SmoovDir);
             var veyra = Detect.Veyra(s.VeyraDir);
-            var ctx = new StatsContext { Dlss5 = s.Dlss5, DlssMax = s.DlssQuality != "balanced", FrameGen = s.FrameGen, SmoovDir = smoov.Dir, VeyraDir = veyra.Found ? veyra.Dir : null };
+            var ctx = new StatsContext { Dlss5 = s.Dlss5, DlssMax = s.DlssQuality != "balanced", SmoovDir = smoov.Dir, VeyraDir = veyra.Found ? veyra.Dir : null };
             var sampler = new StatsSampler(() => ctx);
             using (var overlay = new StatsOverlay())
             {
@@ -143,7 +146,7 @@ namespace Gta6Ps5Launcher
                 Dlss5 = true,
                 DlssMax = s.DlssQuality != "balanced",
                 Upscaler = s.Upscaler,
-                FrameGen = s.FrameGen,
+                Fps = s.Fps,
                 VeyraDir = veyra.Found ? veyra.Dir : null,
                 SmoovDir = Detect.Smoov(s.SmoovDir).Dir,
             };
@@ -161,10 +164,15 @@ namespace Gta6Ps5Launcher
                     if (Array.IndexOf(AppSettings.Upscalers, next) < 0) return Bad("--upscaler takes ultra, high or medium");
                     o.Upscaler = next; i++;
                 }
+                else if (a == "--fps")
+                {
+                    if (!int.TryParse(next, out int fps) || Array.IndexOf(AppSettings.FrameRates, fps) < 0) return Bad("--fps takes 30, 60, 90 or 120");
+                    o.Fps = fps; i++;
+                }
                 else if (a == "--framegen")
                 {
                     if (next != "on" && next != "off") return Bad("--framegen takes on or off");
-                    o.FrameGen = next == "on"; i++;
+                    o.Fps = next == "on" ? 60 : 30; i++;
                 }
             }
             if (veyra.Found && !veyra.Tested) Console.WriteLine($"Heads up: Veyra {veyra.Version ?? "(unknown version)"} is not the tested {Detect.VeyraTested}.");
@@ -181,6 +189,26 @@ namespace Gta6Ps5Launcher
             }
             Console.WriteLine("Exit code " + code + ". Full log: " + AppPaths.RunLog);
             return code;
+        }
+
+        // Checks a file against the two official downloads without running or unzipping anything.
+        public static int VerifyOnly(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return Bad("--verify-only needs the path of an existing file");
+            var fi = new FileInfo(path);
+            Console.WriteLine("File: " + fi.FullName + " (" + fi.Length.ToString("N0") + " bytes)");
+            string hash = Installer.Sha256(path, null);
+            Console.WriteLine("SHA-256: " + hash);
+            foreach (var f in new[] { Installer.SmoovSetup, Installer.VeyraZip })
+            {
+                if (fi.Length == f.Size && hash == f.Sha256)
+                {
+                    Console.WriteLine("match: this is the official " + f.Name);
+                    return 0;
+                }
+            }
+            Console.WriteLine("mismatch: this is not the official " + Installer.SmoovSetup.Name + " or " + Installer.VeyraZip.Name);
+            return 1;
         }
 
         static int Bad(string message)
