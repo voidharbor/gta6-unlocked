@@ -4,6 +4,8 @@ GTA 6 Unlocked unlocks the frame rate and picture quality of the GTA 6 you alrea
 
 Download: https://github.com/voidharbor/gta6-unlocked/releases/latest/download/GTA6-Unlocked.exe
 
+![The GTA 6 Unlocked window](docs/launcher.png)
+
 ## Quick start
 
 1. Install SmoovPlay and pair your PS5 in it. The app can walk you through both: run it, press Fix on the SmoovPlay row (Download, then I have it), then Fix on the PS5 row (Pair my PS5).
