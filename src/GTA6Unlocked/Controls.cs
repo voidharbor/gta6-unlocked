@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal static class Theme
     {

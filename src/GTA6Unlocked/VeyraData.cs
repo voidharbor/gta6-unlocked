@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // Pixels to cut from a captured window frame so only its client area (the picture) is left.
     internal struct Crop
@@ -40,7 +40,7 @@ namespace Gta6Ps5Launcher
             var o = new JsonObject();
             o["cinePillHidden"] = true;
             o["contentRate"] = JsonNumber.Of(0);
-            o["introMusic"] = false;                  // no startup music each time the launcher starts Veyra
+            o["introMusic"] = false;                  // no startup music each time the app starts Veyra
             o["lastPage"] = "home";
             o["lastSource"] = source;
             o["lastWindow"] = lastWindow;

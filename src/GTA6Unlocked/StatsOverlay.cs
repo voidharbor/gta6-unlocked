@@ -6,7 +6,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // A see-through stats panel in the bottom right corner of the main screen. It never takes focus
     // and mouse clicks go straight through it to the game picture underneath.
@@ -21,7 +21,7 @@ namespace Gta6Ps5Launcher
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
-            Text = "GTA 6 PS5 Launcher stats";
+            Text = "GTA 6 Unlocked stats";
             scale = WinTools.PrimaryDpi() / 96f;
             font = new Font("Consolas", 15f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             bigFont = new Font("Consolas", 24f * scale, FontStyle.Bold, GraphicsUnit.Pixel);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // A small JSON reader and writer that keeps key order and number text as they were,
     // so editing a few keys in another program's settings file leaves the rest untouched.

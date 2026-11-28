@@ -6,7 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal sealed class ProcEntry
     {

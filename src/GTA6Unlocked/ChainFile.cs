@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // Veyra 2.1.9 keeps its processing chain in chain-session.v1: whitespace separated tokens.
     // We start from a saved "max" preset and change only the token values below, keeping every

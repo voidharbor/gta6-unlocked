@@ -4,8 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>GTA6-PS5-Launcher</AssemblyName>
-    <RootNamespace>Gta6Ps5Launcher</RootNamespace>
+    <AssemblyName>GTA6-Unlocked</AssemblyName>
+    <RootNamespace>Gta6Unlocked</RootNamespace>
     <ApplicationIcon>..\..\assets\icon-a.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -13,10 +13,10 @@
     <DebugType>embedded</DebugType>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
     <Version>0.1.0</Version>
-    <Product>GTA 6 PS5 Launcher</Product>
+    <Product>GTA 6 Unlocked</Product>
     <Company>voidharbor</Company>
     <Copyright>Copyright (c) 2026 voidharbor</Copyright>
-    <Description>Starts SmoovPlay, chiaki and Veyra in order to play your PS5 on your PC at 1440p 60 fps with DLSS 5.</Description>
+    <Description>Plays GTA 6 from your own PS5 on your PC at 60, 90 or 120 fps with DLSS 5, by starting SmoovPlay, chiaki and Veyra in order.</Description>
   </PropertyGroup>
 
   <ItemGroup>

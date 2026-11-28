@@ -1,14 +1,14 @@
-# GTA 6 PS5 Launcher
+# GTA 6 Unlocked
 
-A Windows app that plays GTA 6 from your own PS5 on your PC at 1440p with DLSS 5 and 60, 90 or 120 fps, started with one button.
+GTA 6 Unlocked unlocks the frame rate and picture quality of the GTA 6 you already own on PS5: it streams the game from your PS5 to your Windows PC and runs it there at 1440p with DLSS 5 and 60, 90 or 120 fps, started with one button. It is not a crack, not a PC port, and it contains no game files.
 
-Download: https://github.com/voidharbor/gta6-ps5-launcher/releases/latest/download/GTA6-PS5-Launcher.exe
+Download: https://github.com/voidharbor/gta6-unlocked/releases/latest/download/GTA6-Unlocked.exe
 
 ## Quick start
 
-1. Install SmoovPlay and pair your PS5 in it. The launcher can walk you through both: run it, press Fix on the SmoovPlay row (Download, then I have it), then Fix on the PS5 row (Pair my PS5).
-2. Download Veyra 2.1.9 NVIDIA portable and unzip it anywhere. Or press Fix on the Veyra row: Download, then I have it, and the launcher checks the zip and unzips it for you.
-3. Run the launcher. If it does not find Veyra, press Fix on the Veyra row and pick the Veyra folder.
+1. Install SmoovPlay and pair your PS5 in it. The app can walk you through both: run it, press Fix on the SmoovPlay row (Download, then I have it), then Fix on the PS5 row (Pair my PS5).
+2. Download Veyra 2.1.9 NVIDIA portable and unzip it anywhere. Or press Fix on the Veyra row: Download, then I have it, and the app checks the zip and unzips it for you.
+3. Run the app. If it does not find Veyra, press Fix on the Veyra row and pick the Veyra folder.
 4. Press Play.
 
 The first time you run it, Windows may say "Windows protected your PC". Click More info, then Run anyway. This appears because the exe is not code signed. The exe is built from this source by the public workflow in this repo.
@@ -17,7 +17,7 @@ Demo video: https://youtu.be/irz4OzjJQKY
 
 ## What it does
 
-Press Play and the launcher starts SmoovPlay, connects to the PS5 through chiaki-ng, starts Veyra to upscale the picture and add frame generation, and goes fullscreen. Press Stop and it closes everything again.
+Press Play and the app starts SmoovPlay, connects to the PS5 through chiaki-ng, starts Veyra to upscale the picture and add frame generation, and goes fullscreen. Press Stop and it closes everything again.
 
 ## How it works
 
@@ -56,14 +56,14 @@ While something is missing, the window shows a Setup check with one row each for
 - PS5: Pair my PS5 opens SmoovPlay on its Connect your PS5 page. A checklist in the same window lists the PS5 settings that matter: Remote Play on, the two rest mode network options on, Update Console Pin in chiaki if the PS5 has a login passcode, and Enable Power Off Link off so the PS5 does not drop to rest mode mid game.
 - Veyra: Download opens the official zip in your browser (about 730 MB, about 1.1 GB unzipped). I have it lets you pick the zip, checks it, and unzips it to `%LOCALAPPDATA%\Programs\Veyra\`.
 
-The launcher never downloads anything; your browser does. During setup the only files it runs or unzips are these two, and only after their size and SHA-256 match the official release files:
+The app never downloads anything; your browser does. During setup the only files it runs or unzips are these two, and only after their size and SHA-256 match the official release files:
 
 | File | Size | SHA-256 |
 |---|---|---|
 | [SmoovPlay-Setup.exe 0.3.11](https://github.com/smoovplay/smoovplay/releases/download/v0.3.11/SmoovPlay-Setup.exe) | 140,508,160 bytes | `4f9579c985346b483669ad1cddd1cb45a3d918644d7b5f4644a474fd80d08877` |
 | [Veyra-2.1.9-NVIDIA-win64-portable.zip](https://github.com/Likely7/Veyra-NRVideo/releases/download/v2.1.9/Veyra-2.1.9-NVIDIA-win64-portable.zip) | 731,012,476 bytes | `4225ecb11a8e96c2826b4b0b798feb811d7ae237f3edf0b627f3b6895c79f362` |
 
-Any other file is refused with a plain message. If you already have SmoovPlay or Veyra somewhere else, use Browse under Paths (or the link in the Fix window) and pick its folder. Other versions are allowed; the launcher says in its log that they are untested.
+Any other file is refused with a plain message. If you already have SmoovPlay or Veyra somewhere else, use Browse under Paths (or the link in the Fix window) and pick its folder. Other versions are allowed; the app says in its log that they are untested.
 
 ## Settings
 
@@ -75,7 +75,7 @@ Any other file is refused with a plain message. If you already have SmoovPlay or
 - Stream window on second graphics card: only available with two NVIDIA cards. SmoovPlay runs on card 2 while Veyra uses card 1.
 - Put the PS5 to sleep when I stop: on, Stop sends the PS5 to rest mode. Off, the stream ends and the PS5 stays on.
 
-The defaults are the highest quality. Settings are saved in `%APPDATA%\voidharbor\gta6-ps5-launcher\settings.json`.
+The defaults are the highest quality. Settings are saved in `%APPDATA%\voidharbor\gta6-unlocked\settings.json`.
 
 ## Stats overlay
 
@@ -99,7 +99,7 @@ The frame rate comes from Veyra's log, the graphics card numbers from the NVIDIA
   - `auto_connect_mac`: set to your paired PS5 during a run, then put back as it was (or removed if it was not there before).
   - `disconnect_action`: set to `sleep` or `nothing` during a run, then put back as it was.
 - `%APPDATA%\framegen\settings.json` (SmoovPlay's settings): a few keys change during a run. The file is backed up first and put back on Stop. If the app or the PC crashes mid run, the backup is put back the next time you press Play.
-- `%APPDATA%\voidharbor\gta6-ps5-launcher\`: the app's own settings, the two backups, `last-run.log`, and Veyra's private data folder (`veyra-data`). The launcher writes Veyra's chain settings and preferences there, including startup music off. Your own Veyra settings folder is not touched.
+- `%APPDATA%\voidharbor\gta6-unlocked\`: the app's own settings, the two backups, `last-run.log`, and Veyra's private data folder (`veyra-data`). The app writes Veyra's chain settings and preferences there, including startup music off. Your own Veyra settings folder is not touched. If you used this app under its old name (GTA 6 PS5 Launcher), its old folder `gta6-ps5-launcher` is moved here once.
 
 The app does not include SmoovPlay, Veyra or chiaki-ng. You install those yourself from their own pages.
 
@@ -128,7 +128,7 @@ dotnet build -c Release
 tests\ChainFile.Tests\bin\Release\net48\ChainFile.Tests.exe
 ```
 
-The exe lands in `src\GTA6PS5Launcher\bin\Release\net48\GTA6-PS5-Launcher.exe`. It has no NuGet dependencies at run time.
+The exe lands in `src\GTA6Unlocked\bin\Release\net48\GTA6-Unlocked.exe`. It has no NuGet dependencies at run time.
 
 ## Known limits
 

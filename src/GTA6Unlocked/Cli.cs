@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // Command line switches, mostly for testing. Output goes to the console that started the exe.
     internal static class Cli
@@ -37,7 +37,7 @@ namespace Gta6Ps5Launcher
 
         public static void Usage()
         {
-            Console.WriteLine("GTA 6 PS5 Launcher " + Program.Version);
+            Console.WriteLine("GTA 6 Unlocked " + Program.Version);
             Console.WriteLine("Run without switches for the window. Test switches:");
             Console.WriteLine("  --selftest       show what was found (folders, versions, PS5 name, graphics cards, screen scaling) and exit");
             Console.WriteLine("  --overlay-demo   show the stats overlay for 8 seconds and exit");
@@ -55,7 +55,7 @@ namespace Gta6Ps5Launcher
         public static int SelfTest()
         {
             var s = AppSettings.Load();
-            Console.WriteLine("GTA 6 PS5 Launcher " + Program.Version + " self test");
+            Console.WriteLine("GTA 6 Unlocked " + Program.Version + " self test");
             Console.WriteLine();
             var smoov = Detect.Smoov(s.SmoovDir);
             Line("SmoovPlay folder:", smoov.Dir + (smoov.Found ? "" : "  (SmoovPlay.exe not found)"));
@@ -105,7 +105,7 @@ namespace Gta6Ps5Launcher
             Line("Running now:", open.Count == 0 ? "none of SmoovPlay, chiaki, Veyra" : string.Join(", ", open));
             Line("Stand-in windows:", WinTools.WindowsTitled("SmoovPlay").Count + " window(s) titled \"SmoovPlay\"");
             Line("Overlay hotkey:", s.Hotkey);
-            Line("Launcher settings:", AppPaths.SettingsFile + (File.Exists(AppPaths.SettingsFile) ? "" : "  (defaults, not saved yet)"));
+            Line("App settings:", AppPaths.SettingsFile + (File.Exists(AppPaths.SettingsFile) ? "" : "  (defaults, not saved yet)"));
             return 0;
         }
 

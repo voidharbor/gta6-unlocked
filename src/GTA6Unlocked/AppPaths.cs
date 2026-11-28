@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal static class AppPaths
     {
@@ -9,7 +9,8 @@ namespace Gta6Ps5Launcher
         public static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
         // Everything this app writes for itself lives here.
-        public static string Root => Path.Combine(RoamingAppData, "voidharbor", "gta6-ps5-launcher");
+        public static string Root => Path.Combine(RoamingAppData, "voidharbor", "gta6-unlocked");
+        public static string OldRoot => Path.Combine(RoamingAppData, "voidharbor", "gta6-ps5-launcher");   // before the rename
         public static string SettingsFile => Path.Combine(Root, "settings.json");
         public static string VeyraData => Path.Combine(Root, "veyra-data");
         public static string RunLog => Path.Combine(Root, "last-run.log");
@@ -24,5 +25,15 @@ namespace Gta6Ps5Launcher
         public static string VeyraParentDir => Path.Combine(LocalAppData, "Programs", "Veyra");
 
         public static void EnsureRoot() => Directory.CreateDirectory(Root);
+
+        // The app was called GTA 6 PS5 Launcher before; carry its folder (settings, backups) over once.
+        public static void MoveOldFolder()
+        {
+            try
+            {
+                if (Directory.Exists(OldRoot) && !Directory.Exists(Root)) Directory.Move(OldRoot, Root);
+            }
+            catch (Exception) { }
+        }
     }
 }

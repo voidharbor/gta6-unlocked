@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal enum StepKind { Info, Good, Warn, Error }
     internal enum RunState { Idle, Running, Ready, Failed, Stopping }
@@ -112,7 +112,7 @@ namespace Gta6Ps5Launcher
             {
                 AppPaths.EnsureRoot();
                 log = new StreamWriter(AppPaths.RunLog, false, new UTF8Encoding(false)) { AutoFlush = true };
-                WriteLog("GTA 6 PS5 Launcher " + Program.Version + ", " + what);
+                WriteLog("GTA 6 Unlocked " + Program.Version + ", " + what);
             }
             catch (Exception) { log = null; }
         }

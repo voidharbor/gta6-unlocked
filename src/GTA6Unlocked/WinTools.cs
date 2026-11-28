@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal static class WinTools
     {

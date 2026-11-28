@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // Win32 calls used to find, size and click other programs' windows, and to draw the overlay.
     internal static class Native

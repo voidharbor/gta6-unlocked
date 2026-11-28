@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal sealed class MainForm : Form
     {
@@ -56,7 +56,7 @@ namespace Gta6Ps5Launcher
             gpuCount = Nvml.Count;
 
             SuspendLayout();
-            Text = "GTA 6 PS5 Launcher";
+            Text = "GTA 6 Unlocked";
             Icon = Res.AppIcon();
             BackColor = Theme.Back;
             ForeColor = Theme.Fore;
@@ -89,8 +89,8 @@ namespace Gta6Ps5Launcher
         void BuildHeader()
         {
             Controls.Add(new IconBox { Image = Res.IconBitmap(256), Location = new Point(20, 14), Size = new Size(52, 52) });
-            Controls.Add(new Label { Text = "GTA 6 PS5 Launcher", Font = new Font("Segoe UI Semibold", 16f), ForeColor = Theme.Fore, AutoSize = true, Location = new Point(82, 12), BackColor = Theme.Back });
-            Controls.Add(new Label { Text = "1440p, 60 fps, DLSS 5 from your own PS5", Font = new Font("Segoe UI", 9.5f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(85, 44), BackColor = Theme.Back });
+            Controls.Add(new Label { Text = "GTA 6 Unlocked", Font = new Font("Segoe UI Semibold", 16f), ForeColor = Theme.Fore, AutoSize = true, Location = new Point(82, 12), BackColor = Theme.Back });
+            Controls.Add(new Label { Text = "60, 90 or 120 fps and DLSS 5 from your own PS5", Font = new Font("Segoe UI", 9.5f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(85, 44), BackColor = Theme.Back });
         }
 
         void BuildPlayArea()
@@ -135,7 +135,7 @@ namespace Gta6Ps5Launcher
             Controls.Add(frame);
         }
 
-        // Shown instead of the status line and log while something the launcher needs is missing.
+        // Shown instead of the status line and log while something the app needs is missing.
         void BuildSetupStrip()
         {
             setupStrip = new Panel { Location = new Point(20, 130), Size = new Size(520, 88), BackColor = Theme.Surface, Visible = false };
@@ -561,9 +561,9 @@ namespace Gta6Ps5Launcher
         System.Collections.Generic.IEnumerable<string> UntestedNotes()
         {
             if (smoov.Found && !smoov.Tested)
-                yield return $"SmoovPlay {smoov.Version ?? "(unknown version)"} is untested with this launcher (tested with {Detect.SmoovTested}). Play still works; if a step fails, this may be why.";
+                yield return $"SmoovPlay {smoov.Version ?? "(unknown version)"} is untested with GTA 6 Unlocked (tested with {Detect.SmoovTested}). Play still works; if a step fails, this may be why.";
             if (settings.Dlss5 && veyra.Found && !veyra.Tested)
-                yield return $"Veyra {veyra.Version ?? "(unknown version)"} is untested with this launcher (tested with {Detect.VeyraTested}). Play still works, but its two clicks may miss.";
+                yield return $"Veyra {veyra.Version ?? "(unknown version)"} is untested with GTA 6 Unlocked (tested with {Detect.VeyraTested}). Play still works, but its two clicks may miss.";
         }
 
         void UpdateEnabled()

@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal sealed class StatsContext
     {

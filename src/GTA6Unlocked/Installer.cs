@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // One of the two official files the guided setup accepts. The browser downloads it; the app only checks
     // its size and SHA-256 and then runs (SmoovPlay) or unzips (Veyra) it. The app never downloads anything.

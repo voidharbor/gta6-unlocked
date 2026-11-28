@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Gta6Ps5Launcher.Tests
+namespace Gta6Unlocked.Tests
 {
     // Checks the Veyra chain file writer. The fixtures are chain files Veyra 2.1.9 saved itself
     // after one option was changed in its window, starting from the max preset.
@@ -95,7 +95,7 @@ namespace Gta6Ps5Launcher.Tests
             {
                 var crop = new Crop { Left = 1, Top = 31, Right = 1, Bottom = 1, ClientWidth = 1920, ClientHeight = 1080 };
                 byte[] ours = new System.Text.UTF8Encoding(false).GetBytes(VeyraData.Preferences(crop, "SmoovPlay · 1920x1080", "1280x800"));
-                // Veyra's own file, plus the one key the launcher adds (Qt keeps keys in alphabetical order).
+                // Veyra's own file, plus the one key the app adds (Qt keeps keys in alphabetical order).
                 string theirs = new System.Text.UTF8Encoding(false).GetString(Load("veyra-written-qml-preferences.v1.json"))
                     .Replace("    \"contentRate\": 0,\n", "    \"contentRate\": 0,\n    \"introMusic\": false,\n");
                 Expect(theirs.Contains("introMusic"), "fixture layout changed");
@@ -103,7 +103,7 @@ namespace Gta6Ps5Launcher.Tests
             });
 
             // Guided setup: checking downloaded files and unzipping, against files made here in a temp folder.
-            string temp = Path.Combine(Path.GetTempPath(), "gta6-launcher-tests-" + Guid.NewGuid().ToString("N"));
+            string temp = Path.Combine(Path.GetTempPath(), "gta6-unlocked-tests-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
             try
             {

@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Automation;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // SmoovPlay's launcher exposes its buttons through UI Automation, so it can be driven without the mouse.
     internal static class Uia

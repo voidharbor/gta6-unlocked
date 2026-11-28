@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
-    // The launcher's own choices, kept in %APPDATA%\voidharbor\gta6-ps5-launcher\settings.json.
+    // The app's own choices, kept in %APPDATA%\voidharbor\gta6-unlocked\settings.json.
     // Defaults are the highest quality.
     internal sealed class AppSettings
     {
@@ -43,7 +43,7 @@ namespace Gta6Ps5Launcher
                 if (o["second_card"] is bool sc) s.SecondCard = sc;
                 s.SleepOnStop = MiniJson.AsBool(o["sleep_ps5_on_stop"], s.SleepOnStop);
                 string hk = MiniJson.AsString(o["overlay_hotkey"], s.Hotkey);
-                if (Gta6Ps5Launcher.Hotkey.TryParse(hk, out _)) s.Hotkey = hk;
+                if (Gta6Unlocked.Hotkey.TryParse(hk, out _)) s.Hotkey = hk;
                 s.SmoovDir = Blank(MiniJson.AsString(o["smoovplay_dir"], null));
                 s.VeyraDir = Blank(MiniJson.AsString(o["veyra_dir"], null));
             }

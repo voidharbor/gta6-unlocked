@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal enum SetupItem { SmoovPlay, Ps5, Veyra }
 
@@ -54,7 +54,7 @@ namespace Gta6Ps5Launcher
                     break;
                 case SetupItem.Ps5:
                     title = "Pair your PS5";
-                    body = "SmoovPlay's own Connect your PS5 guide pairs the PS5 with chiaki. You sign in to PlayStation Network there once; this launcher never sees your login or passcode.";
+                    body = "SmoovPlay's own Connect your PS5 guide pairs the PS5 with chiaki. You sign in to PlayStation Network there once; GTA 6 Unlocked never sees your login or passcode.";
                     first = "Pair my PS5"; firstNote = "Opens SmoovPlay on its Connect your PS5 page.";
                     break;
                 default:

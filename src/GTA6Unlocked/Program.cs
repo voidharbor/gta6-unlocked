@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal static class Program
     {
@@ -34,6 +34,7 @@ namespace Gta6Ps5Launcher
             bool help = flags.Contains("--help") || flags.Contains("-h") || flags.Contains("/?");
             bool cli = selfTest || overlayDemo || veyraOnly || help || vo >= 0 || flags.Count > 0;
 
+            AppPaths.MoveOldFolder();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -60,11 +61,11 @@ namespace Gta6Ps5Launcher
                 }
             }
 
-            using (var single = new Mutex(true, @"Local\voidharbor-gta6-ps5-launcher", out bool first))
+            using (var single = new Mutex(true, @"Local\voidharbor-gta6-unlocked", out bool first))
             {
                 if (!first)
                 {
-                    IntPtr other = Native.FindWindow(null, "GTA 6 PS5 Launcher");
+                    IntPtr other = Native.FindWindow(null, "GTA 6 Unlocked");
                     if (other != IntPtr.Zero)
                     {
                         Native.ShowWindow(other, Native.SW_RESTORE);

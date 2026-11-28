@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using Microsoft.Win32;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // SmoovPlay's settings file, %APPDATA%\framegen\settings.json. We change a few keys for the
     // length of a run and put the original file back afterwards.

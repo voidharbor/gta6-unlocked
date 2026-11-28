@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>Gta6Ps5Launcher.Tests</RootNamespace>
+    <RootNamespace>Gta6Unlocked.Tests</RootNamespace>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
 
@@ -15,10 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\src\GTA6PS5Launcher\ChainFile.cs" Link="ChainFile.cs" />
-    <Compile Include="..\..\src\GTA6PS5Launcher\MiniJson.cs" Link="MiniJson.cs" />
-    <Compile Include="..\..\src\GTA6PS5Launcher\VeyraData.cs" Link="VeyraData.cs" />
-    <Compile Include="..\..\src\GTA6PS5Launcher\Installer.cs" Link="Installer.cs" />
+    <Compile Include="..\..\src\GTA6Unlocked\ChainFile.cs" Link="ChainFile.cs" />
+    <Compile Include="..\..\src\GTA6Unlocked\MiniJson.cs" Link="MiniJson.cs" />
+    <Compile Include="..\..\src\GTA6Unlocked\VeyraData.cs" Link="VeyraData.cs" />
+    <Compile Include="..\..\src\GTA6Unlocked\Installer.cs" Link="Installer.cs" />
   </ItemGroup>
 
   <ItemGroup>

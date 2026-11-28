@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     internal sealed class AppStatus
     {

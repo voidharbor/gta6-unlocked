@@ -14,9 +14,9 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      OUT: src\GTA6PS5Launcher\bin\Release\net48
-      EXE: GTA6-PS5-Launcher.exe
-      ZIP: GTA6-PS5-Launcher.zip
+      OUT: src\GTA6Unlocked\bin\Release\net48
+      EXE: GTA6-Unlocked.exe
+      ZIP: GTA6-Unlocked.zip
     steps:
       - uses: actions/checkout@v4
 
@@ -25,7 +25,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Build
-        run: dotnet build GTA6-PS5-Launcher.sln -c Release
+        run: dotnet build GTA6-Unlocked.sln -c Release
 
       - name: Unit tests
         run: tests\ChainFile.Tests\bin\Release\net48\ChainFile.Tests.exe
@@ -49,7 +49,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GTA6-PS5-Launcher
+          name: GTA6-Unlocked
           path: |
             dist/${{ env.EXE }}
             dist/${{ env.ZIP }}

@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.IO;
 
-namespace Gta6Ps5Launcher
+namespace Gta6Unlocked
 {
     // Files built into the exe so it runs on its own.
     internal static class Res
