@@ -142,9 +142,9 @@ namespace Gta6Unlocked
             setupStrip.Controls.Add(new Label { Text = "SETUP CHECK", Font = new Font("Segoe UI Semibold", 8.25f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(8, 5), BackColor = Theme.Surface });
             setupReason = new Label { Location = new Point(96, 5), Size = new Size(416, 16), AutoEllipsis = true, ForeColor = Theme.Warn, BackColor = Theme.Surface, TextAlign = ContentAlignment.TopRight };
             setupStrip.Controls.Add(setupReason);
-            rowSmoov = SetupRowAt(24, "SmoovPlay installed", SetupItem.SmoovPlay);
+            rowSmoov = SetupRowAt(23, "SmoovPlay installed", SetupItem.SmoovPlay);
             rowPs5 = SetupRowAt(44, "PS5 paired in SmoovPlay", SetupItem.Ps5);
-            rowVeyra = SetupRowAt(64, "Veyra found", SetupItem.Veyra);
+            rowVeyra = SetupRowAt(65, "Veyra found", SetupItem.Veyra);
             Controls.Add(setupStrip);
             recheck.Tick += (s, e) => { if (state == RunState.Idle && setupStrip.Visible) Redetect(); };
             Activated += (s, e) => { if (state == RunState.Idle && !loading) Redetect(); };
@@ -160,8 +160,8 @@ namespace Gta6Unlocked
                 Fix = new Button
                 {
                     Text = "Fix",
-                    Location = new Point(450, y),
-                    Size = new Size(62, 20),
+                    Location = new Point(450, y + 1),
+                    Size = new Size(62, 18),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Theme.Accent,
                     ForeColor = Color.White,
