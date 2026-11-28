@@ -12,7 +12,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <DebugType>embedded</DebugType>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>GTA 6 Unlocked</Product>
     <Company>voidharbor</Company>
     <Copyright>Copyright (c) 2026 voidharbor</Copyright>

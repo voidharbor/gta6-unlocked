@@ -46,6 +46,7 @@ namespace Gta6Unlocked
             Console.WriteLine("     with --veyra-only: --dlss-quality max|balanced  --upscaler ultra|high|medium  --fps 30|60|90|120");
             Console.WriteLine("                        (--framegen on|off still works: on = 60, off = 30)");
             Console.WriteLine("  --probe-ps5      look for the paired PS5 on the local network and print awake, rest mode or no answer");
+            Console.WriteLine("  --check-source   open SmoovPlay, print which source it is on and switch it to PS5 Remote Play if needed");
             Console.WriteLine("  --verify-only <file>  check a file against the official SmoovPlay installer and Veyra zip, print match or mismatch");
             Console.WriteLine("  --pretend-missing smoovplay,ps5,veyra   open the window (or --selftest) as if those were missing");
             Console.WriteLine("In PowerShell, add | Out-Host so the console waits for the output.");
@@ -207,6 +208,55 @@ namespace Gta6Unlocked
             if (r.State != Ps5Found.NoAnswer) Console.WriteLine($"Matched by name: {(r.ByName ? "yes" : "no")}, by id: {(r.ById ? "yes" : "no")}");
             if (r.OtherReplies > 0) Console.WriteLine("Other PS5 replies ignored: " + r.OtherReplies);
             return r.State == Ps5Found.NoAnswer ? 1 : 0;
+        }
+
+        // Opens SmoovPlay (or uses the one already open), prints which source it is on and switches it to
+        // PS5 Remote Play if needed. It never presses Play, so the PS5 is not woken.
+        public static int CheckSource()
+        {
+            var st = Detect.Smoov(AppSettings.Load().SmoovDir);
+            if (!st.Found) { Console.WriteLine("SmoovPlay was not found."); return 1; }
+            bool started = Procs.Named("SmoovPlay.exe").Count == 0;
+            if (started)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(st.Dir, "SmoovPlay.exe")) { WorkingDirectory = st.Dir, UseShellExecute = false });
+            else Console.WriteLine("SmoovPlay is already open, using that window");
+
+            int pid = -1;
+            var end = DateTime.Now.AddSeconds(25);
+            while (pid < 0 && DateTime.Now < end)
+            {
+                var open = Procs.Named("SmoovPlay.exe");
+                if (open.Count > 0 && SmoovSource.Ready(open[0].Pid)) pid = open[0].Pid;
+                else System.Threading.Thread.Sleep(600);
+            }
+            if (pid < 0) { Console.WriteLine("Could not read SmoovPlay's source buttons."); return 1; }
+
+            string now = SmoovSource.Current(pid);
+            Console.WriteLine("SmoovPlay source: " + SmoovSource.Label(now));
+            int rc = 0;
+            if (now != SmoovSource.Ps5)
+            {
+                if (Uia.Name(pid, "PlayButton") == "Stop") { Console.WriteLine("SmoovPlay is playing, so it was left alone."); rc = 1; }
+                else
+                {
+                    Uia.Invoke(pid, SmoovSource.Ps5);
+                    System.Threading.Thread.Sleep(1200);
+                    bool ok = SmoovSource.Current(pid) == SmoovSource.Ps5;
+                    Console.WriteLine(ok ? "Switched it to PS5 Remote Play" : "It would not switch to PS5 Remote Play");
+                    rc = ok ? 0 : 1;
+                }
+            }
+            if (started)
+            {
+                try
+                {
+                    var p = System.Diagnostics.Process.GetProcessById(pid);
+                    p.CloseMainWindow();
+                    p.WaitForExit(8000);
+                }
+                catch (Exception) { }
+            }
+            return rc;
         }
 
         // Checks a file against the two official downloads without running or unzipping anything.

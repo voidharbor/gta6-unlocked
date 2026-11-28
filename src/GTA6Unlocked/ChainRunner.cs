@@ -77,6 +77,7 @@ namespace Gta6Unlocked
         DateTime started;
         Process smoov, chiaki, video, veyra;
         string chiakiSession;
+        string priorSource;      // the source SmoovPlay was on when this run switched it to PS5 Remote Play
         bool settingsBackedUp, chiakiBackedUp, autoConnect;
 
         public ChainRunner(ChainOptions options) { o = options; }
@@ -381,8 +382,26 @@ namespace Gta6Unlocked
             Wait(3000);
         }
 
+        // SmoovPlay only starts chiaki when its source is PS5 Remote Play. If it was left on a capture card,
+        // an app window or the frame tap, switch it for this run; Cleanup puts it back.
+        void UsePs5Source()
+        {
+            bool ready = false;
+            for (int i = 0; i < 6 && !(ready = SmoovSource.Ready(smoov.Id)); i++) Wait(700);
+            if (!ready) { Detail("SmoovPlay shows no source choice, carrying on"); return; }
+            string now = SmoovSource.Current(smoov.Id);
+            if (now == SmoovSource.Ps5) return;
+            Say(StepKind.Info, "SmoovPlay was set to " + SmoovSource.Label(now) + ", switching it to PS5 Remote Play");
+            Uia.Invoke(smoov.Id, SmoovSource.Ps5);
+            Wait(1200);
+            if (SmoovSource.Current(smoov.Id) != SmoovSource.Ps5)
+                throw new ChainError("SmoovPlay is set to " + SmoovSource.Label(now) + " and would not switch. Open SmoovPlay, pick PS5 Remote Play on its Play page, then press Play here again.");
+            if (now != null && priorSource == null) priorSource = now;
+        }
+
         void PressPlay()
         {
+            UsePs5Source();
             Say(StepKind.Info, "Pressing Play in SmoovPlay");
             for (int attempt = 1; attempt <= 4; attempt++)
             {
@@ -417,7 +436,15 @@ namespace Gta6Unlocked
                 var c = Procs.Children(smoov.Id, "chiaki.exe");
                 if (c.Count > 0) chiaki = Procs.Open(c[0].Pid);
             }
-            if (chiaki == null) throw new ChainError("chiaki did not start.");
+            if (chiaki == null)
+            {
+                long at = 0;
+                var slog = NewestSince(SmoovLogDir, "session-*.log");
+                string other = slog != null ? StreamChecks.OtherSource(ReadFrom(slog.FullName, ref at)) : null;
+                if (other != null)
+                    throw new ChainError("SmoovPlay ran with its \"" + other + "\" source instead of PS5 Remote Play, so chiaki never started. Open SmoovPlay, pick PS5 Remote Play on its Play page, then press Play here again.");
+                throw new ChainError("chiaki did not start.");
+            }
             Detail("chiaki started, process " + chiaki.Id);
             if (WaitWindow(chiaki, 25000) == IntPtr.Zero) throw new ChainError("The chiaki window did not appear.");
 
@@ -728,6 +755,19 @@ namespace Gta6Unlocked
             }
             for (int round = 1; round <= 2; round++)     // the first ask ends the stream, the second closes chiaki
                 AskClose(chiaki, "chiaki", 6000);
+            if (priorSource != null && Procs.Alive(smoov))
+            {
+                try
+                {
+                    if (Uia.Invoke(smoov.Id, priorSource))
+                    {
+                        Thread.Sleep(800);
+                        Detail("Put SmoovPlay's source back to " + SmoovSource.Label(priorSource));
+                    }
+                }
+                catch (Exception e) { Detail("Could not put SmoovPlay's source back: " + e.Message); }
+            }
+            priorSource = null;
             AskClose(smoov, "SmoovPlay", 12000);
 
             if (chiakiBackedUp)

@@ -32,6 +32,7 @@ namespace Gta6Unlocked
             bool veyraOnly = flags.Contains("--veyra-only");
             int vo = flags.IndexOf("--verify-only");
             bool probe = flags.Contains("--probe-ps5");
+            bool checkSource = flags.Contains("--check-source");
             bool help = flags.Contains("--help") || flags.Contains("-h") || flags.Contains("/?");
             bool cli = selfTest || overlayDemo || veyraOnly || help || vo >= 0 || probe || flags.Count > 0;
 
@@ -50,6 +51,7 @@ namespace Gta6Unlocked
                         return Cli.VerifyOnly(at + 1 < args.Length ? args[at + 1] : null);
                     }
                     if (probe) return Cli.ProbePs5();
+                    if (checkSource) return Cli.CheckSource();
                     if (selfTest) return Cli.SelfTest();
                     if (overlayDemo) return Cli.OverlayDemo();
                     if (veyraOnly) return Cli.VeyraOnly(args);

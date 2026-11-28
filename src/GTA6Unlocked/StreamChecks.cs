@@ -51,6 +51,22 @@ namespace Gta6Unlocked
             return again < noPicture;
         }
 
+        // SmoovPlay's Play page has one button per source. The selected one reads "Playing from ...",
+        // the others "Play from ...".
+        public static bool SourceSelected(string buttonName) =>
+            buttonName != null && buttonName.StartsWith("Playing from", StringComparison.OrdinalIgnoreCase);
+
+        // The first line of a SmoovPlay session log ends in ", source X" when the run is not PS5 Remote Play.
+        // Returns that X ("tap", "capture", "window"), or null for a PS5 run.
+        public static string OtherSource(string smoovLog)
+        {
+            if (string.IsNullOrEmpty(smoovLog)) return null;
+            var m = Regex.Match(smoovLog, @"\[launcher\] SmoovPlay [^\r\n]*, source (\w+)[ \t]*\r?$", RegexOptions.Multiline);
+            if (!m.Success) return null;
+            string source = m.Groups[1].Value.ToLowerInvariant();
+            return source == "chiaki" ? null : source;
+        }
+
         // The last three per-second frame-rate lines from Veyra: null if there are fewer than three,
         // false if every one has fewer than 15 real frames a second.
         public static bool? FramesArriving(string veyraLog)

@@ -119,6 +119,20 @@ namespace Gta6Unlocked.Tests
             Check("failed session is a failure", () =>
                 Expect(StreamChecks.Decide("[E] !! Failed to start session\n", goodSmoov) == StreamState.Failed, "not failed"));
 
+            // Which source is SmoovPlay on? Button names and log lines copied from SmoovPlay 0.3.11.
+            Check("SmoovPlay source button: Playing from means selected", () =>
+            {
+                Expect(StreamChecks.SourceSelected("Playing from PS5 Remote Play"), "selected button not seen");
+                Expect(!StreamChecks.SourceSelected("Play from Frame tap (for developers)"), "unselected button taken as selected");
+                Expect(!StreamChecks.SourceSelected(null), "missing button taken as selected");
+            });
+            Check("session log names a source other than the PS5", () =>
+            {
+                Expect(StreamChecks.OtherSource("\uFEFF[launcher] SmoovPlay 0.3.11, 2026-11-28 12:32:14, NVIDIA GeForce RTX 5070 Ti, driver 621.40, source tap\r\n[tap] waiting for an app to start sending frames...\r\n") == "tap", "tap not spotted");
+                Expect(StreamChecks.OtherSource("[launcher] SmoovPlay 0.3.11, 2026-11-27 20:40:01, NVIDIA GeForce RTX 5070 Ti, driver 621.24\n[chiaki] waiting for chiaki-ng to start a stream\n") == null, "a PS5 run taken as another source");
+                Expect(StreamChecks.OtherSource("") == null && StreamChecks.OtherSource(null) == null, "empty log");
+            });
+
             // PS5 discovery replies.
             Check("discovery reply from an awake PS5", () =>
             {
