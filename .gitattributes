@@ -1,0 +1,6 @@
+* text=auto
+# Veyra and SmoovPlay files are compared byte for byte in the tests; never convert their line endings.
+*.v1 binary
+tests/ChainFile.Tests/fixtures/* binary
+*.ico binary
+*.png binary

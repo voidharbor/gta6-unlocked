@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A plain console test runner with no test framework, so it needs nothing from NuGet at run time.
+       Exit code 0 = every check passed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Gta6Ps5Launcher.Tests</RootNamespace>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\GTA6PS5Launcher\ChainFile.cs" Link="ChainFile.cs" />
+    <Compile Include="..\..\src\GTA6PS5Launcher\MiniJson.cs" Link="MiniJson.cs" />
+    <Compile Include="..\..\src\GTA6PS5Launcher\VeyraData.cs" Link="VeyraData.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\veyra-2.1.9-chain-max.v1" LogicalName="base.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-dlss1080.v1" LogicalName="veyra-written-dlss1080.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-fgoff.v1" LogicalName="veyra-written-fgoff.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-high.v1" LogicalName="veyra-written-high.v1" />
+    <EmbeddedResource Include="fixtures\veyra-written-qml-preferences.v1.json" LogicalName="veyra-written-qml-preferences.v1.json" />
+    <EmbeddedResource Include="fixtures\smoovplay-0.3.11-settings.json" LogicalName="smoovplay-0.3.11-settings.json" />
+  </ItemGroup>
+
+</Project>

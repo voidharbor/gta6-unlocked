@@ -1,0 +1,19 @@
+{
+    "cinePillHidden": true,
+    "contentRate": 0,
+    "lastPage": "home",
+    "lastSource": {
+        "kind": "screen",
+        "label": "SmoovPlay · 1920x1080",
+        "screenKind": 0
+    },
+    "lastWindow": "1280x800",
+    "screen": {
+        "bottom": 1,
+        "cursor": false,
+        "fps": 1,
+        "left": 1,
+        "right": 1,
+        "top": 31
+    }
+}

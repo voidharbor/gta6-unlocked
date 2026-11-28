@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>GTA6-PS5-Launcher</AssemblyName>
+    <RootNamespace>Gta6Ps5Launcher</RootNamespace>
+    <ApplicationIcon>..\..\assets\icon-a.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>embedded</DebugType>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <Version>0.1.0</Version>
+    <Product>GTA 6 PS5 Launcher</Product>
+    <Company>voidharbor</Company>
+    <Copyright>Copyright (c) 2026 voidharbor</Copyright>
+    <Description>Starts SmoovPlay, chiaki and Veyra in order to play your PS5 on your PC at 1440p 60 fps with DLSS 5.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reference assemblies for building against .NET Framework 4.8 on any machine. Build time only. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\icon-a.ico" LogicalName="icon-a.ico" />
+    <EmbeddedResource Include="..\..\assets\veyra-2.1.9-chain-max.v1" LogicalName="veyra-2.1.9-chain-max.v1" />
+    <EmbeddedResource Include="..\..\assets\veyra-2.1.9-migration-from-1.4.4.v1" LogicalName="veyra-2.1.9-migration-from-1.4.4.v1" />
+  </ItemGroup>
+
+</Project>
