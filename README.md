@@ -17,6 +17,8 @@ The first time you run it, Windows may say "Windows protected your PC". Click Mo
 
 Demo video: https://youtu.be/irz4OzjJQKY
 
+Questions and help: join the S6cial Network community on Fluxer, https://fluxer.gg/vzG9Hsvi
+
 ## What it does
 
 Press Play and the app starts SmoovPlay, connects to the PS5 through chiaki-ng, starts Veyra to upscale the picture and add frame generation, and goes fullscreen. Press Stop and it closes everything again.
